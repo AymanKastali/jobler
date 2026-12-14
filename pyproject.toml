@@ -45,6 +45,7 @@ dev = [
     { include-group = "lint" },
     { include-group = "test" },
     { include-group = "eval" },
+    "python-docx>=1.2.0",
 ]
 eval = [
     "deepeval>=4.3.7",
@@ -94,6 +95,7 @@ ignore = [
     "TC001",  # PEP 649 makes annotations lazy, so an import used only in them
     "TC002",  # needs no TYPE_CHECKING block: plain imports read better
     "TC003",
+    "N818",   # an exception is named for what went wrong in the domain (UnreadableCv), not "...Error"
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -115,12 +117,18 @@ addopts = [
 ]
 markers = [
     "ollama: needs a running Ollama with the configured models; CI skips it",
+    "models: needs Docling's layout models, downloaded on first use; CI skips it",
     "postgres: needs JOBLER_TEST_DATABASE_URL (a *_test database); skipped without it",
 ]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # A warning fails the test, so deprecations surface when they appear.
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # Docling 2.158 reads its own deprecated PdfPipelineOptions.generate_table_images while it
+    # builds the PDF pipeline; Jobler never sets that field.
+    "ignore:This field is deprecated. Use `generate_page_images=True`:DeprecationWarning",
+]
 
 [tool.coverage.run]
 branch = true
@@ -128,6 +136,8 @@ branch = true
 omit = [
     "src/jobler/contexts/job_discovery/postgres_job_store.py",
     "src/jobler/infrastructure/database.py",
+    "src/jobler/infrastructure/postgres_llm_cache.py",
+    "src/jobler/contexts/candidate/postgres_profile_store.py",
 ]
 
 [tool.importlinter]
@@ -158,7 +168,11 @@ exhaustive = true
 name = "Only the HTTP client imports httpx"
 type = "protected"
 protected_modules = ["httpx"]
-allowed_importers = ["jobler.infrastructure.http_client"]
+allowed_importers = [
+    "jobler.infrastructure.http_client",
+    # Exception types only: a timeout reaches it as an httpx error.
+    "jobler.infrastructure.langchain_structured_llm",
+]
 
 # The database lives behind the Job Store Protocol, so SQL stays in the store and its engine.
 # psycopg is not listed: no module imports it, SQLAlchemy loads it from the URL's driver name.
@@ -169,6 +183,8 @@ protected_modules = ["sqlmodel", "sqlalchemy"]
 allowed_importers = [
     "jobler.infrastructure.database",
     "jobler.contexts.job_discovery.postgres_job_store",
+    "jobler.contexts.candidate.postgres_profile_store",
+    "jobler.infrastructure.postgres_llm_cache",
 ]
 
 # FastAPI stays in the API, so the core never depends on its web framework.
@@ -178,6 +194,22 @@ name = "Only the API package imports FastAPI"
 type = "protected"
 protected_modules = ["fastapi"]
 allowed_importers = ["jobler.interfaces.api"]
+
+# Docling stays behind the CV Converter Protocol, so the Candidate context never depends on it.
+[[tool.importlinter.contracts]]
+name = "Only the Docling CV Converter imports Docling"
+type = "protected"
+protected_modules = ["docling"]
+allowed_importers = ["jobler.contexts.candidate.docling_cv_converter"]
+
+# Every LLM call goes through the Structured LLM Protocol, so only its LangChain wrapper names a
+# provider or a LangChain type. langchain_ollama is not listed: no module imports it,
+# init_chat_model loads it from the provider name.
+[[tool.importlinter.contracts]]
+name = "Only the LangChain wrapper imports LangChain and Ollama"
+type = "protected"
+protected_modules = ["langchain", "langchain_core", "ollama"]
+allowed_importers = ["jobler.infrastructure.langchain_structured_llm"]
 
 # Settings are read in one place, so every other module receives plain values.
 [[tool.importlinter.contracts]]

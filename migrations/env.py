@@ -9,8 +9,14 @@ from alembic import context
 from sqlalchemy import Connection, pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from jobler.contexts.job_discovery.postgres_job_store import TABLE_METADATA
+from jobler.contexts.candidate import postgres_profile_store
+from jobler.contexts.job_discovery import postgres_job_store
+from jobler.infrastructure import postgres_llm_cache
+from jobler.infrastructure.database import TABLE_METADATA
 from jobler.settings import Settings
+
+# Importing a Postgres module adds its tables to TABLE_METADATA, which the migrations compare with.
+TABLE_MODULES = (postgres_job_store, postgres_llm_cache, postgres_profile_store)
 
 
 def run_migrations() -> None:

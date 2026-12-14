@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install hooks format lint security imports typecheck test check audit migrate api up up-vllm down logs clean
+.PHONY: help install hooks format lint security imports typecheck test test-local check audit migrate api up up-vllm down logs clean
 # pipefail: a failing step inside a pipeline (e.g. the audit's export) fails the recipe.
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -33,8 +33,11 @@ typecheck: ## Type-check the source with ty
 # The Postgres store tests run only when a test database is given (CI always gives one).
 SKIP_POSTGRES_MARKER := $(if $(JOBLER_TEST_DATABASE_URL),,and not postgres)
 
-test: ## Run the tests with coverage (skips Ollama tests, and Postgres tests unless JOBLER_TEST_DATABASE_URL is set)
-	uv run pytest -m "not ollama $(SKIP_POSTGRES_MARKER)"
+test: ## Run the tests with coverage (skips Ollama and Docling-model tests, and Postgres tests unless JOBLER_TEST_DATABASE_URL is set)
+	uv run pytest -m "not ollama and not models $(SKIP_POSTGRES_MARKER)"
+
+test-local: ## Run every test, Ollama and Docling-model tests included, without the coverage gate
+	uv run pytest --no-cov
 
 check: ## Every hook on all files, commit and push stages: exactly what CI runs
 	uv run prek run --all-files --show-diff-on-failure --hook-stage pre-commit

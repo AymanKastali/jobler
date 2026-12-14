@@ -9,7 +9,8 @@ import pytest
 from jobler.contexts.job_discovery.in_memory_job_store import InMemoryJobStore
 from jobler.contexts.job_discovery.listing import Listing
 from jobler.contexts.job_discovery.source_adapter import SourceFetchError, SourceTerms
-from jobler.workflows.search import UNSEEN_JOB_RETENTION, Clock, run_search
+from jobler.workflows.clock import Clock
+from jobler.workflows.search import UNSEEN_JOB_RETENTION, run_search
 
 type MakeListing = Callable[..., Listing]
 

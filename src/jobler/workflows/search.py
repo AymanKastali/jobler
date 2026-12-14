@@ -2,16 +2,14 @@
 
 import asyncio
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from jobler.contexts.job_discovery.job_store import JobStore, StoredJob
 from jobler.contexts.job_discovery.listing import Listing
 from jobler.contexts.job_discovery.source_adapter import SourceAdapter, SourceFetchError
-
-# Returns the current time as an aware UTC datetime.
-type Clock = Callable[[], datetime]
+from jobler.workflows.clock import Clock
 
 # Design §16: a Job that no Search has seen for 30 days is deleted.
 UNSEEN_JOB_RETENTION = timedelta(days=30)

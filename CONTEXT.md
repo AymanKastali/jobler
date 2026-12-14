@@ -30,7 +30,8 @@ Each Source Adapter is an **anti-corruption layer**: it translates a Source's ow
 |---|---|---|
 | **Candidate** | The person Jobler searches for. One per installation for now. | user (in domain code), applicant, seeker |
 | **Profile** | What Jobler knows about the Candidate: title, skills, experience, seniority, education, languages and Location Preferences. Extracted from the Original CV or entered by hand, always editable. | resume data, user info |
-| **Location Preferences** | Current location, preferred countries, open to relocation, countries with work authorisation, remote preference. | — |
+| **Location Preferences** | Where the Candidate wants to work: preferred countries, open to relocation, countries with work authorisation, remote preference. Chosen by the Candidate, never read from a CV. (Where they live now is part of the Profile's contact details.) | — |
+| **Profile Draft** | The Profile extracted from the Original CV that the Candidate has not saved yet. They review and edit it first. | extracted profile, parsed CV |
 | **Original CV** | The CV file the Candidate uploaded, kept unchanged. The source of truth for every Grounding Check. | base resume, master CV |
 
 ### Job Discovery
@@ -91,3 +92,10 @@ Each Source Adapter is an **anti-corruption layer**: it translates a Source's ow
 | **Unsupported Claim** | A Claim the Original CV and Profile don't back. Revision tries to fix it first; any that remain the Candidate must accept or remove before PDF export. | hallucination (in domain code) |
 | **Revision** | One automatic round of rewriting or dropping Unsupported Claims, followed by a new Grounding Check (at most 2 rounds). | retry, regeneration |
 | **Tailoring Run** | One run of drafting, Grounding Check and Revision for a CV Version or Cover Letter. It pauses for Candidate review when Unsupported Claims remain and can resume later. | job, task |
+
+### Shared
+
+| Term | Meaning | Avoid |
+|---|---|---|
+| **LLM Cache** | Stored LLM answers, keyed by model, Prompt Version and a hash of the input, so the same question is never paid for twice. | memo, response cache |
+| **Prompt Version** | One fixed wording of a prompt, kept as a file in the repo. Changing the wording makes a new version. | prompt revision |
