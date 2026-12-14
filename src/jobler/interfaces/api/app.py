@@ -25,6 +25,7 @@ from jobler.infrastructure.langchain_structured_llm import LangChainStructuredLl
 from jobler.infrastructure.langgraph_runner import postgres_workflow_runner
 from jobler.infrastructure.llm_cache import CachingStructuredLlm
 from jobler.infrastructure.postgres_llm_cache import PostgresLlmCache
+from jobler.interfaces.api.health_routes import health_router
 from jobler.interfaces.api.profile_routes import profile_router
 from jobler.interfaces.api.routes import router
 from jobler.interfaces.api.search_routes import search_router
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(router)
     app.include_router(search_router)
     app.include_router(profile_router)
+    app.include_router(health_router)
     return app
 
 

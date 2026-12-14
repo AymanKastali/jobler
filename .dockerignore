@@ -1,0 +1,11 @@
+# A whitelist: only what the image build reads reaches the Docker daemon. .env, data/ (the
+# Candidate's CVs), .venv and the tool caches never do.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!migrations/
+!alembic.ini
+**/__pycache__
