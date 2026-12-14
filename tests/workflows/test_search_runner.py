@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta, timezone
 
 import psycopg
 import pytest
@@ -49,6 +50,9 @@ from jobler.workflows.search_runner import (
     NoProfileSaved,
     SearchAlreadyCompleted,
     SearchNotFound,
+    SearchNotResumable,
+    UnknownSources,
+    checkpoint_thread_id,
     interruption_reason_for,
 )
 
@@ -62,6 +66,25 @@ class GatedJudge:
     gate: asyncio.Event = field(default_factory=asyncio.Event)
 
     async def judge(self, profile: Profile, job: Job) -> Match:  # noqa: ARG002 - the Protocol's signature
+        await self.gate.wait()
+        return match_scoring(70)
+
+
+@dataclass
+class FailingThenGatedJudge:
+    """Fails as an unreachable model until its failures run out, then answers like GatedJudge.
+
+    The first Search it judges is interrupted with a checkpoint; the next one waits on the gate.
+    """
+
+    failures_left: int = 3
+    gate: asyncio.Event = field(default_factory=asyncio.Event)
+
+    async def judge(self, profile: Profile, job: Job) -> Match:  # noqa: ARG002 - the Protocol's signature
+        if self.failures_left:
+            self.failures_left -= 1
+            message = "down"
+            raise LlmUnavailable(message)
         await self.gate.wait()
         return match_scoring(70)
 
@@ -241,13 +264,10 @@ async def test_resume_of_an_unknown_search_is_refused() -> None:
 
 
 async def test_resume_while_another_search_runs_is_refused() -> None:
-    judge = GatedJudge()
+    judge = FailingThenGatedJudge()
     test_harness = await harness(search_services(judge=judge))
-    search_store = test_harness.services.search_store
-    interrupted_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
-    )
-    await search_store.mark_interrupted(interrupted_id, InterruptionReason.RESTARTED)
+    interrupted_id = await test_harness.runner.start(Filters())
+    await wait_until_finished(test_harness, interrupted_id)
     running_id = await test_harness.runner.start(Filters())
 
     with pytest.raises(SearchAlreadyRunning):
@@ -363,11 +383,10 @@ class RefusingToRunSearchStore(InMemorySearchStore):
 
 async def test_a_resume_that_fails_after_taking_the_lock_frees_it() -> None:
     search_store = RefusingToRunSearchStore()
-    test_harness = await harness(search_services(search_store=search_store))
-    search_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
-    )
-    await search_store.mark_interrupted(search_id, InterruptionReason.RESTARTED)
+    judge = ConstantJudge(errors_before_answering=[LlmUnavailable("down") for _ in range(3)])
+    test_harness = await harness(search_services(search_store=search_store, judge=judge))
+    search_id = await test_harness.runner.start(Filters())
+    await wait_until_finished(test_harness, search_id)
 
     with pytest.raises(SearchAlreadyRunning):
         await test_harness.runner.resume(search_id)
@@ -380,3 +399,70 @@ def test_a_driver_level_database_error_is_a_store_outage() -> None:
     driver_error = psycopg.OperationalError("connection refused")
 
     assert interruption_reason_for(driver_error) is InterruptionReason.STORE_UNREACHABLE
+
+
+async def test_a_sources_filter_naming_no_known_source_is_refused() -> None:
+    test_harness = await harness(search_services())
+
+    with pytest.raises(UnknownSources) as refusal:
+        await test_harness.runner.start(Filters(sources=("himalaya",)))
+
+    assert refusal.value.known_sources == ("himalayas",)
+    assert await test_harness.services.search_store.list_searches(strong_match_score=60) == ()
+
+
+async def test_a_search_with_no_checkpoint_is_not_resumable() -> None:
+    test_harness = await harness(search_services())
+    search_store = test_harness.services.search_store
+    search_id = await search_store.create(
+        Filters(), remote_excluded_by_profile=False, started_at=NOW
+    )
+    await search_store.mark_interrupted(search_id, InterruptionReason.STORE_UNREACHABLE)
+
+    with pytest.raises(SearchNotResumable):
+        await test_harness.runner.resume(search_id)
+
+    search = await search_store.get(search_id)
+    assert search is not None
+    assert search.status is SearchStatus.INTERRUPTED
+    async with search_store.hold_run_lock(search_id):
+        pass
+
+
+class UnreadableResultSearchStore(InMemorySearchStore):
+    """A store that runs a Search to completion, then cannot read its result."""
+
+    async def previous_completed_finished_at(self, search_id: int) -> datetime | None:  # noqa: ARG002
+        statement = "SELECT max(finished_at)"
+        raise OperationalError(statement, {}, Exception("connection lost"))
+
+
+async def test_a_completed_search_whose_result_cannot_be_read_ends_its_streams() -> None:
+    judge = GatedJudge()
+    search_store = UnreadableResultSearchStore()
+    test_harness = await harness(search_services(judge=judge, search_store=search_store))
+    search_id = await test_harness.runner.start(Filters())
+
+    async with test_harness.broker.subscribe(search_id) as events:
+        judge.gate.set()
+        async with asyncio.timeout(WAIT_SECONDS):
+            received = [type(event) async for event in events]
+
+    search = await wait_until_finished(test_harness, search_id)
+    assert search.status is SearchStatus.COMPLETED
+    assert SearchCompleted not in received
+    assert SearchInterrupted not in received
+
+
+def test_two_searches_with_the_same_id_never_share_checkpoints() -> None:
+    first = checkpoint_thread_id(1, NOW)
+    second = checkpoint_thread_id(1, NOW + timedelta(days=1))
+
+    assert first != second
+
+
+def test_the_checkpoint_thread_is_the_same_for_one_instant_in_any_time_zone() -> None:
+    in_utc = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
+    in_dubai = in_utc.astimezone(timezone(timedelta(hours=4)))
+
+    assert checkpoint_thread_id(1, in_utc) == checkpoint_thread_id(1, in_dubai)

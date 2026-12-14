@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Workplace
 
 
 class SourceAdapter(Protocol):
@@ -17,6 +17,11 @@ class SourceAdapter(Protocol):
 
     @property
     def terms(self) -> SourceTerms: ...
+
+    @property
+    def listed_workplaces(self) -> frozenset[Workplace]:
+        """The workplaces of the jobs this Source lists, so a Search knows what it can find."""
+        ...
 
     async def fetch_listings(self, query: SourceQuery) -> tuple[Listing, ...]:
         """The Listings for the query, which the adapter writes in its Source's own syntax."""
@@ -44,6 +49,11 @@ class SourceTerms:
 
     source: str
     max_requests_per_minute: int
+
+
+def source_key(source: str) -> str:
+    """A Source's name as Source names are compared: ignoring case."""
+    return source.casefold()
 
 
 class SourceFetchError(Exception):

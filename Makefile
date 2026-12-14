@@ -59,9 +59,14 @@ audit: ## Scan the locked dependencies for known vulnerabilities (retried once i
 
 # Another service may hold 8000: make api API_PORT=8010
 API_PORT ?= 8000
+# An open event stream never ends by itself, so uvicorn would wait for it forever before the app
+# shuts down. After this many seconds it closes the streams, and the running Search is then
+# marked interrupted with reason shutdown.
+GRACEFUL_SHUTDOWN_SECONDS ?= 5
 
 api: ## Serve the API on http://localhost:$(API_PORT) (default 8000) with auto-reload (needs make up and make migrate)
-	uv run uvicorn jobler.interfaces.api.app:create_app --factory --reload --host 127.0.0.1 --port $(API_PORT)
+	uv run uvicorn jobler.interfaces.api.app:create_app --factory --reload --host 127.0.0.1 --port $(API_PORT) \
+		--timeout-graceful-shutdown $(GRACEFUL_SHUTDOWN_SECONDS)
 
 up: ## Start Postgres (pgvector) and Langfuse in Docker; Langfuse is on http://localhost:3000
 	docker compose up --detach --wait

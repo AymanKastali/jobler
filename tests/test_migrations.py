@@ -1,13 +1,16 @@
 """The migrations run both ways, so a release can be rolled back."""
 
 import asyncio
+from collections.abc import Callable
 
 import pytest
 from alembic import command
 from postgres_test_database import alembic_config
 from pydantic import BaseModel
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
+from jobler.contexts.job_discovery.job import Job
+from jobler.contexts.job_discovery.listing import Listing
 from jobler.infrastructure.langgraph_runner import CHECKPOINT_TABLES, postgres_workflow_runner
 from jobler.infrastructure.workflow_runner import (
     WORKFLOW_FINISHED,
@@ -67,6 +70,54 @@ def test_the_search_migration_comes_and_goes(test_database_url: str) -> None:
     assert "countries" in column_names(test_database_url, "jobs")
     assert table_exists(test_database_url, "searches")
     assert table_exists(test_database_url, "search_matches")
+
+
+STORED_BEFORE_SEARCHES = {
+    "title": "Backend Engineer",
+    "company": "R&amp;D Labs",
+    "location": "Remote: Turkey, The Netherlands, Atlantis",
+    "description": "<p><strong>Python</strong> &amp; APIs.</p><ul><li>Remote</li></ul>",
+}
+
+
+def test_the_search_migration_fills_the_filter_columns_of_jobs_already_stored(
+    test_database_url: str, make_listing: Callable[..., Listing]
+) -> None:
+    config = alembic_config(test_database_url)
+    command.downgrade(config, "0003")
+    engine = create_engine(test_database_url)
+    try:
+        with engine.begin() as connection:
+            job_id = connection.execute(
+                text(
+                    "INSERT INTO jobs (first_seen_at, last_seen_at)"
+                    " VALUES (now(), now()) RETURNING id"
+                )
+            ).scalar_one()
+            connection.execute(
+                text(
+                    "INSERT INTO listings (job_id, source, source_job_id, title, company, location,"
+                    " description, url, posted_at) VALUES (:job_id, 'himalayas', 'job-1', :title,"
+                    " :company, :location, :description, 'https://example.com/1', now())"
+                ),
+                {"job_id": job_id, **STORED_BEFORE_SEARCHES},
+            )
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            backfilled = connection.execute(
+                text(
+                    "SELECT countries, is_restricted_to_unknown_countries, keyword_text"
+                    " FROM jobs WHERE id = :job_id"
+                ),
+                {"job_id": job_id},
+            ).one()
+    finally:
+        engine.dispose()
+
+    listing = make_listing(**STORED_BEFORE_SEARCHES)
+    assert backfilled.countries == ["TR", "NL"]
+    assert backfilled.is_restricted_to_unknown_countries is False
+    assert backfilled.keyword_text == Job((listing,)).keyword_text
 
 
 class _EmptyState(BaseModel):

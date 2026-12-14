@@ -49,3 +49,7 @@ class WorkflowRunner[S](Protocol):
     def resume(self, thread_id: str) -> AsyncIterator[object]:
         """What the steps emit, from the step after the thread's last checkpoint."""
         ...
+
+    async def has_checkpoint(self, thread_id: str) -> bool:
+        """Whether the thread has a checkpoint to resume from."""
+        ...

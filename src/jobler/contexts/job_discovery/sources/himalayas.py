@@ -21,6 +21,9 @@ HIMALAYAS_TERMS = SourceTerms(source="himalayas", max_requests_per_minute=30)
 
 _SEARCH_URL = "https://himalayas.app/jobs/api/search"
 _MAX_PAGES_PER_FETCH = 5  # 100 jobs at 20 a page.
+# Himalayas lists remote jobs only.
+_WORKPLACE = Workplace.REMOTE
+_LISTED_WORKPLACES = frozenset({_WORKPLACE})
 _REMOTE_WORLDWIDE_LOCATION = "Remote, worldwide"
 _REMOTE_IN_COUNTRIES_PREFIX = "Remote: "
 _YEARLY_SALARY_PERIOD = "annual"
@@ -40,6 +43,10 @@ class HimalayasAdapter:
     @property
     def terms(self) -> SourceTerms:
         return HIMALAYAS_TERMS
+
+    @property
+    def listed_workplaces(self) -> frozenset[Workplace]:
+        return _LISTED_WORKPLACES
 
     async def fetch_listings(self, query: SourceQuery) -> tuple[Listing, ...]:
         """Return the Listings Himalayas reports for the query, in its relevance order.
@@ -99,7 +106,7 @@ def _listing_from(job: object) -> Listing:
         location=_location_from(restrictions),
         description=_text(job, "description"),
         url=page_url,
-        workplace=Workplace.REMOTE,  # Himalayas lists remote jobs only.
+        workplace=_WORKPLACE,
         posted_at=_date_from(job["pubDate"]),
         expires_at=_optional_date_from(job.get("expiryDate")),
         countries=countries,

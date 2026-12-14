@@ -45,6 +45,8 @@ from jobler.workflows.search_runner import (
     NoProfileSaved,
     SearchAlreadyCompleted,
     SearchNotFound,
+    SearchNotResumable,
+    UnknownSources,
 )
 
 type MakeListing = Callable[..., Listing]
@@ -322,6 +324,7 @@ def test_resuming_a_search_accepts_it() -> None:
         (SearchAlreadyCompleted(UNECHOED_TEXT), 409),
         (SearchAlreadyRunning(3), 409),
         (SearchLocked(UNECHOED_TEXT), 409),
+        (SearchNotResumable(UNECHOED_TEXT), 409),
     ],
 )
 def test_a_resume_that_cannot_run_is_refused(failure: Exception, status_code: int) -> None:
@@ -330,6 +333,16 @@ def test_a_resume_that_cannot_run_is_refused(failure: Exception, status_code: in
     response = test_api.client.post("/searches/5/resume")
 
     assert response.status_code == status_code
+    assert UNECHOED_TEXT not in response.text
+
+
+def test_a_sources_filter_naming_an_unknown_source_is_refused_with_the_known_ones() -> None:
+    test_api = api(FakeSearchRunner(failure=UnknownSources(("himalayas",))))
+
+    response = test_api.client.post("/searches", json={"filters": {"sources": [UNECHOED_TEXT]}})
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["known_sources"] == ["himalayas"]
     assert UNECHOED_TEXT not in response.text
 
 

@@ -20,6 +20,7 @@ from jobler.contexts.candidate.profile import (
 )
 from jobler.contexts.job_discovery.job import Job
 from jobler.contexts.job_discovery.listing import Salary, Workplace, is_currency_code
+from jobler.contexts.job_discovery.source_adapter import source_key
 from jobler.contexts.matching.match import MAX_MATCH_SCORE, MIN_MATCH_SCORE
 
 MIN_POSTED_WITHIN_DAYS = 1
@@ -67,9 +68,17 @@ class Filters(BaseModel):
     min_match_score: int | None = Field(default=None, ge=MIN_MATCH_SCORE, le=MAX_MATCH_SCORE)
 
     @property
-    def casefolded_sources(self) -> frozenset[str]:
-        """The Sources Filter, casefolded, as Source names are compared."""
-        return frozenset(source.casefold() for source in self.sources)
+    def source_keys(self) -> frozenset[str]:
+        """The Source Filter's names, as Source names are compared."""
+        return frozenset(source_key(source) for source in self.sources)
+
+    @property
+    def wanted_workplaces(self) -> frozenset[Workplace]:
+        """The workplaces the workplace Filter names; every workplace when it names none."""
+        names_no_workplace = not self.workplaces
+        if names_no_workplace:
+            return frozenset(Workplace)
+        return frozenset(self.workplaces)
 
 
 @dataclass(frozen=True)
@@ -108,6 +117,22 @@ def country_scope(filters: Filters, preferences: LocationPreferences) -> Country
     return CountryScope(
         countries=in_scope, remote_allowed=True, remote_countries=in_scope | authorised_countries
     )
+
+
+def admitted_workplaces(filters: Filters, preferences: LocationPreferences) -> frozenset[Workplace]:
+    """The workplaces a Job may have and still pass the workplace Filter and Country Scope.
+
+    A remote Job needs remote work allowed; an on-site or hybrid Job needs a country in scope.
+    """
+    scope = country_scope(filters, preferences)
+    has_countries_in_scope = bool(scope.countries)
+    admitted = set()
+    for workplace in filters.wanted_workplaces:
+        is_remote = workplace is Workplace.REMOTE
+        is_admitted = scope.remote_allowed if is_remote else has_countries_in_scope
+        if is_admitted:
+            admitted.add(workplace)
+    return frozenset(admitted)
 
 
 def remote_excluded_by_profile(filters: Filters, preferences: LocationPreferences) -> bool:
@@ -157,7 +182,7 @@ class RetrievalFilters:
 
     def _admits_posting(self, job: Job) -> bool:
         is_recent_enough = self.posted_after is None or job.posted_at >= self.posted_after
-        job_sources = {attribution.source.casefold() for attribution in job.attributions}
+        job_sources = {source_key(attribution.source) for attribution in job.attributions}
         is_from_wanted_source = not self.sources or bool(job_sources & self.sources)
         is_at_wanted_company = not self.companies or job.company.casefold() in self.companies
         return is_recent_enough and is_from_wanted_source and is_at_wanted_company
@@ -184,7 +209,7 @@ def retrieval_filters(
         country_scope=country_scope(filters, preferences),
         workplaces=frozenset(filters.workplaces),
         posted_after=posted_after,
-        sources=filters.casefolded_sources,
+        sources=filters.source_keys,
         companies=frozenset(company.casefold() for company in filters.companies),
         min_salary=filters.min_salary,
         include_keywords=filters.include_keywords,

@@ -10,6 +10,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, suppress
+from datetime import UTC, datetime
 from typing import Protocol, cast
 
 from jobler.contexts.candidate.profile import Profile
@@ -20,6 +21,7 @@ from jobler.contexts.job_discovery.search_store import (
     SearchLocked,
     SearchStatus,
 )
+from jobler.contexts.job_discovery.source_adapter import source_key
 from jobler.infrastructure.database import STORE_UNREACHABLE_ERRORS
 from jobler.infrastructure.embedder import EmbedderUnavailable
 from jobler.infrastructure.structured_llm import LlmUnavailable
@@ -50,6 +52,18 @@ class SearchAlreadyCompleted(Exception):
     """A completed Search is final, so there is nothing to resume."""
 
 
+class SearchNotResumable(Exception):
+    """The Search stopped before its first checkpoint, so there is nothing to resume from."""
+
+
+class UnknownSources(Exception):
+    """The Source Filter names a Source Jobler has no adapter for."""
+
+    def __init__(self, known_sources: tuple[str, ...]) -> None:
+        super().__init__(f"the known Sources are {', '.join(known_sources)}")
+        self.known_sources = known_sources
+
+
 class SearchRunner(Protocol):
     """Starts and resumes Searches in the background, and cleans up after a stopped process."""
 
@@ -68,6 +82,19 @@ class SearchRunner(Protocol):
     async def shutdown(self) -> None:
         """Stop the running Search, marking it interrupted with reason shutdown."""
         ...
+
+
+def checkpoint_thread_id(search_id: int, started_at: datetime) -> str:
+    """The Search's checkpoint thread: unique per Search even if Search IDs are ever reused.
+
+    The checkpoint tables are not Alembic's, so they outlive a downgrade or an emptied searches
+    table, and a new Search with an old ID must not inherit the old one's checkpoints.
+
+    Start builds it from the clock's time and resume from the stored one, so the time is written
+    in one fixed form, UTC to the microsecond, for the two to always agree.
+    """
+    utc_start = started_at.astimezone(UTC).isoformat(timespec="microseconds")
+    return f"search-{search_id}-{utc_start}"
 
 
 def interruption_reason_for(error: Exception) -> InterruptionReason:
@@ -101,13 +128,13 @@ class BackgroundSearchRunner:
         The store refuses a second running Search. A Search left running by a process that died
         is marked interrupted first, so it never blocks a new one.
         """
+        self._refuse_unknown_sources(filters)
         profile = await self._saved_profile()
         await self.interrupt_orphans()
         is_remote_excluded = remote_excluded_by_profile(filters, profile.location_preferences)
+        started_at = self._services.clock()
         search_id = await self._services.search_store.create(
-            filters,
-            remote_excluded_by_profile=is_remote_excluded,
-            started_at=self._services.clock(),
+            filters, remote_excluded_by_profile=is_remote_excluded, started_at=started_at
         )
         try:
             run_lock = await self._take_run_lock(search_id)
@@ -116,9 +143,19 @@ class BackgroundSearchRunner:
             await self._mark_interrupted(search_id, interruption_reason_for(error))
             raise
         initial_state = SearchState(search_id=search_id, profile=profile, filters=filters)
-        events = self._workflow_runner.run(str(search_id), initial_state)
+        thread_id = checkpoint_thread_id(search_id, started_at)
+        events = self._workflow_runner.run(thread_id, initial_state)
         self._spawn(search_id, events, run_lock)
         return search_id
+
+    def _refuse_unknown_sources(self, filters: Filters) -> None:
+        """Refuse a Source Filter naming a Source with no adapter: it would be skipped silently."""
+        known_sources = {
+            source_key(adapter.terms.source) for adapter in self._services.source_adapters
+        }
+        names_unknown_source = not filters.source_keys <= known_sources
+        if names_unknown_source:
+            raise UnknownSources(tuple(sorted(known_sources)))
 
     async def _saved_profile(self) -> Profile:
         profile = await self._profile_store.load()
@@ -141,13 +178,17 @@ class BackgroundSearchRunner:
         if search.status is SearchStatus.COMPLETED:
             message = f"Search {search_id} has completed"
             raise SearchAlreadyCompleted(message)
+        thread_id = checkpoint_thread_id(search_id, search.started_at)
+        if not await self._workflow_runner.has_checkpoint(thread_id):
+            message = f"Search {search_id} stopped before its first checkpoint"
+            raise SearchNotResumable(message)
         run_lock = await self._take_run_lock(search_id)
         try:
             await search_store.mark_running(search_id)
         except BaseException:
             await run_lock.aclose()
             raise
-        events = self._workflow_runner.resume(str(search_id))
+        events = self._workflow_runner.resume(thread_id)
         self._spawn(search_id, events, run_lock)
 
     async def _take_run_lock(self, search_id: int) -> AsyncExitStack:
@@ -200,9 +241,23 @@ class BackgroundSearchRunner:
             _logger.warning("Search %s could not be marked interrupted", search_id, exc_info=True)
 
     async def _announce_completion(self, search_id: int) -> None:
-        result = await read_search_result(
-            search_id, self._services.search_store, self._services.job_store
-        )
+        """Publish the completed result; if the store cannot be read, end the streams instead.
+
+        A stream left open would wait forever. Ended, its client reconnects and reads the
+        completed Search afresh. Any other error is a bug: the streams still end, and the error
+        propagates.
+        """
+        try:
+            result = await read_search_result(
+                search_id, self._services.search_store, self._services.job_store
+            )
+        except STORE_UNREACHABLE_ERRORS:
+            _logger.exception("Search %s completed, but its result could not be read", search_id)
+            self._broker.end_streams(search_id)
+            return
+        except Exception:
+            self._broker.end_streams(search_id)
+            raise
         if result is not None:
             self._broker.publish(search_id, SearchCompleted(result))
 

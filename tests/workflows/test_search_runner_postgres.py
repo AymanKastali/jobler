@@ -75,32 +75,26 @@ async def wait_until_finished(search_store: SearchStore, search_id: int) -> Stor
             await asyncio.sleep(0.05)
 
 
-async def interrupted_search(search_store: SearchStore) -> int:
-    search_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
-    )
-    await search_store.mark_interrupted(search_id, InterruptionReason.RESTARTED)
-    return search_id
-
-
 async def test_a_second_resume_while_the_lock_is_held_is_refused(
     engine: AsyncEngine, test_database_url: str
 ) -> None:
-    services = postgres_services(engine, CountingSourceAdapter(), ConstantJudge())
-    search_id = await interrupted_search(services.search_store)
+    judge = ConstantJudge(errors_before_answering=[LlmUnavailable("down") for _ in range(3)])
+    services = postgres_services(engine, CountingSourceAdapter(), judge)
     other_engine = create_database_engine(test_database_url)
     other_process_store = PostgresSearchStore(other_engine)
 
     try:
-        async with (
-            postgres_workflow_runner(search_workflow(services), test_database_url) as workflow,
-            other_process_store.hold_run_lock(search_id),
-        ):
+        async with postgres_workflow_runner(
+            search_workflow(services), test_database_url
+        ) as workflow:
             runner = BackgroundSearchRunner(
                 workflow, services, await saved_profile_store(), SearchEventBroker()
             )
-            with pytest.raises(SearchLocked):
-                await runner.resume(search_id)
+            search_id = await runner.start(Filters())
+            await wait_until_finished(services.search_store, search_id)
+            async with other_process_store.hold_run_lock(search_id):
+                with pytest.raises(SearchLocked):
+                    await runner.resume(search_id)
     finally:
         await other_engine.dispose()
 

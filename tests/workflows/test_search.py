@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from jobler.contexts.job_discovery.in_memory_job_store import InMemoryJobStore
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Workplace
 from jobler.contexts.job_discovery.source_adapter import SourceFetchError, SourceQuery, SourceTerms
 from jobler.workflows.search import (
     UNSEEN_JOB_RETENTION,
@@ -34,6 +34,10 @@ class RecordingAdapter:
     @property
     def terms(self) -> SourceTerms:
         return SourceTerms(source=self.source, max_requests_per_minute=60)
+
+    @property
+    def listed_workplaces(self) -> frozenset[Workplace]:
+        return frozenset(Workplace)
 
     async def fetch_listings(self, query: SourceQuery) -> tuple[Listing, ...]:
         self.fetched_queries.append(query)

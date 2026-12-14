@@ -12,6 +12,7 @@ from jobler.contexts.job_discovery.filters import (
     Filters,
     MinimumSalary,
     RetrievalFilters,
+    admitted_workplaces,
     contains_whole_word,
     country_scope,
     remote_excluded_by_profile,
@@ -294,3 +295,42 @@ def test_whole_word_keywords_with_symbols(
     is_contained: bool,  # noqa: FBT001 - a parametrized expectation
 ) -> None:
     assert contains_whole_word(text, keyword) is is_contained
+
+
+@pytest.mark.parametrize(
+    ("filters", "preferences", "admissible"),
+    [
+        (Filters(), LocationPreferences(), {Workplace.REMOTE}),
+        (
+            Filters(),
+            LocationPreferences(preferred_countries=("DE",)),
+            {Workplace.REMOTE, Workplace.HYBRID, Workplace.ON_SITE},
+        ),
+        (
+            Filters(),
+            LocationPreferences(preferred_countries=("DE",), remote=RemotePreference.NOT_WANTED),
+            {Workplace.HYBRID, Workplace.ON_SITE},
+        ),
+        (
+            Filters(workplaces=(Workplace.ON_SITE,)),
+            LocationPreferences(remote=RemotePreference.NOT_WANTED),
+            set(),
+        ),
+        (
+            Filters(workplaces=(Workplace.REMOTE,)),
+            LocationPreferences(remote=RemotePreference.NOT_WANTED),
+            {Workplace.REMOTE},
+        ),
+    ],
+    ids=[
+        "no countries: remote only",
+        "a country in scope: all",
+        "no remote work wanted",
+        "on-site with no country: none",
+        "an explicit remote filter overrides the profile",
+    ],
+)
+def test_admitted_workplaces_follow_the_workplace_filter_and_country_scope(
+    filters: Filters, preferences: LocationPreferences, admissible: set[Workplace]
+) -> None:
+    assert admitted_workplaces(filters, preferences) == admissible
