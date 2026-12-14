@@ -144,3 +144,10 @@ layers = [
     "(settings)",
 ]
 exhaustive = true
+
+# The Sources' HTTP goes through one paced client, so pacing and errors live in one place.
+[[tool.importlinter.contracts]]
+name = "Only the HTTP client imports httpx"
+type = "protected"
+protected_modules = ["httpx"]
+allowed_importers = ["jobler.infrastructure.http_client"]

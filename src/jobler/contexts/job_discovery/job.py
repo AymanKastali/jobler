@@ -44,6 +44,10 @@ class Job:
     def posted_at(self) -> datetime:
         return self._first_listing.posted_at
 
+    def has_expired_by(self, now: datetime) -> bool:
+        """Whether every Listing has expired by now: one live Listing keeps the opening open."""
+        return all(listing.has_expired_by(now) for listing in self.listings)
+
     @property
     def attributions(self) -> tuple[Attribution, ...]:
         """The "via [Source]" link of every Listing, in the Listings' order."""

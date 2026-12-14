@@ -22,12 +22,23 @@ class Listing:
     description: str = field(compare=False)
     url: str = field(compare=False)  # The job's page at the Source, also its Attribution link.
     posted_at: datetime = field(compare=False)
+    expires_at: datetime | None = field(
+        default=None, compare=False
+    )  # None: the Source gives no expiry date.
 
     def __post_init__(self) -> None:
-        """Refuse a blank identity, title or link, and a posting date with no timezone."""
+        """Refuse a blank identity, title or link, and a date with no timezone."""
         for field_name in _REQUIRED_TEXT_FIELDS:
             _refuse_blank(field_name, getattr(self, field_name))
-        _refuse_posting_date_without_timezone(self.posted_at)
+        _refuse_date_without_timezone("posted_at", self.posted_at)
+        if self.expires_at is not None:
+            _refuse_date_without_timezone("expires_at", self.expires_at)
+
+    def has_expired_by(self, now: datetime) -> bool:
+        """Whether the Source's expiry date for this job is at or before now."""
+        if self.expires_at is None:
+            return False
+        return self.expires_at <= now
 
 
 def _refuse_blank(field_name: str, text: str) -> None:
@@ -37,9 +48,9 @@ def _refuse_blank(field_name: str, text: str) -> None:
         raise ValueError(message)
 
 
-def _refuse_posting_date_without_timezone(posted_at: datetime) -> None:
+def _refuse_date_without_timezone(field_name: str, date: datetime) -> None:
     # A date without a timezone names no single instant, so it cannot be compared or sorted.
-    has_no_timezone = posted_at.utcoffset() is None
+    has_no_timezone = date.utcoffset() is None
     if has_no_timezone:
-        message = "posted_at must have a timezone"
+        message = f"{field_name} must have a timezone"
         raise ValueError(message)

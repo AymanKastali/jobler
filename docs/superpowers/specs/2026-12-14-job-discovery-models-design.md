@@ -1,8 +1,8 @@
-# Step 1.1 — The Job Discovery models: Listing and Job
+# The Job Discovery models: Listing and Job
 
 Date: 2026-12-14
 Status: Draft for approval
-Roadmap: [milestone 1, step 1.1](../../roadmap.md)
+Roadmap: [milestone 1](../../roadmap.md)
 
 ## Intent and the why
 
@@ -17,8 +17,8 @@ This is also the first code in `src/`, so it sets the pattern a reviewer will ju
 
 ## Non-goals
 
-- **Settings.** Nothing in this step reads a setting. Each setting arrives with the step that first reads it: the Himalayas key in 1.2, the database URL in 1.3.
-- **Source Terms.** It describes a Source Adapter's obligations, so it moves to step 1.2 with the Source Adapter Protocol, the first code that reads it.
+- **Settings.** Nothing in this step reads a setting. Each setting arrives with the step that first reads it: the database URL, later in milestone 1 ([spec](2026-12-14-milestone-1-one-source-end-to-end-design.md)).
+- **Source Terms.** It describes a Source Adapter's obligations, so it comes later in milestone 1 with the Source Adapter Protocol, the first code that reads it ([spec](2026-12-14-milestone-1-one-source-end-to-end-design.md)).
 - **Fields no step of milestone 1 reads.** Each arrives with the feature that uses it:
 
   | Left out | Arrives with |
@@ -30,7 +30,7 @@ This is also the first code in `src/`, so it sets the pattern a reviewer will ju
   | Apply link | The job details page |
 
 - **Deduplication** and the rule for choosing among several Listings (milestone 5).
-- **Storage IDs.** The store assigns them in step 1.3.
+- **Storage IDs.** The store assigns them later in milestone 1.
 
 ## Anti-goals
 
@@ -54,8 +54,8 @@ One job as a single Source reports it. Immutable: it is a fact the Source report
 | url | The job's page at the Source. It is also the Attribution link |
 | posted_at | When the Source says the job was posted, timezone-aware |
 
-- **Identity:** a Listing is identified by its `source` and `source_job_id` together, and two Listings with the same pair are equal even when other fields differ. A re-fetch of a job whose description the Source edited is the same Listing, so the store (1.3) updates it in place rather than keeping it twice.
-- **Validation:** creating a Listing fails with an error when `source`, `source_job_id`, `title` or `url` is empty, or when `posted_at` has no timezone. The adapter (1.2) converts the Source's dates; the Listing only refuses a date it cannot place in time.
+- **Identity:** a Listing is identified by its `source` and `source_job_id` together, and two Listings with the same pair are equal even when other fields differ. A re-fetch of a job whose description the Source edited is the same Listing, so the store (milestone 1) updates it in place rather than keeping it twice.
+- **Validation:** creating a Listing fails with an error when `source`, `source_job_id`, `title` or `url` is empty, or when `posted_at` has no timezone. The adapter (milestone 1) converts the Source's dates; the Listing only refuses a date it cannot place in time.
 
 ### Job
 
