@@ -198,7 +198,7 @@ services:
     environment: *langfuse-env
 
   clickhouse:
-    image: docker.io/clickhouse/clickhouse-server:26.11.12.3
+    image: docker.io/clickhouse/clickhouse-server:26.11.13.2
     restart: unless-stopped
     user: "101:101"
     environment:
@@ -217,7 +217,7 @@ services:
 
   minio:
     # Chainguard's free images publish only 'latest', so this one is pinned by digest.
-    image: cgr.dev/chainguard/minio@sha256:a5d54a78afeaed84a5e8b58e68bb19257945156cecf1ed3bf463e9301a514ac4
+    image: cgr.dev/chainguard/minio@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
     restart: unless-stopped
     entrypoint: sh
     # Creates the 'langfuse' bucket before the server starts.
