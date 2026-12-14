@@ -49,6 +49,17 @@ class SourceAdapterContract(ABC):
         assert [listing.source_job_id for listing in listings] == [job_id]
         assert listings[0].source == adapter.terms.source
 
+    async def test_every_listing_has_a_workplace_the_source_says_it_lists(
+        self, respx_mock: respx.MockRouter
+    ) -> None:
+        adapter = self.build_adapter()
+        self.serve_one_job(respx_mock)
+
+        listings = await adapter.fetch_listings(CONTRACT_QUERY)
+
+        assert listings
+        assert all(listing.workplace in adapter.listed_workplaces for listing in listings)
+
     async def test_no_jobs_at_the_source_gives_no_listings(
         self, respx_mock: respx.MockRouter
     ) -> None:

@@ -116,6 +116,15 @@ class SearchEventBroker:
             if not delivered:
                 subscriptions.discard(subscription)
 
+    def end_streams(self, search_id: int) -> None:
+        """End every subscriber's stream of the Search, so each reconnects and reads it afresh.
+
+        For when the Search has stopped but its terminal event could not be built.
+        """
+        subscriptions = self._subscriptions_by_search_id.get(search_id, set())
+        for subscription in subscriptions:
+            subscription.end_stream()
+
     def subscribe(self, search_id: int) -> AbstractAsyncContextManager[AsyncIterator[SearchEvent]]:
         """The Search's events from now on, ending after a terminal event; leaving unsubscribes."""
         return self._subscription(search_id)
@@ -172,12 +181,13 @@ class _Subscription:
         try:
             self._queue.put_nowait(event)
         except asyncio.QueueFull:
-            self._end_stream()
+            # The subscriber fell too far behind: what it has not read is dropped with it.
+            self.end_stream()
             return False
         return True
 
-    def _end_stream(self) -> None:
-        # The subscriber fell too far behind: what it has not read is dropped with it.
+    def end_stream(self) -> None:
+        """End the stream at once, dropping the events not yet read."""
         while not self._queue.empty():
             self._queue.get_nowait()
         self._queue.put_nowait(_END_OF_STREAM)
@@ -193,7 +203,7 @@ class _Subscription:
 
 
 class _EndOfStream:
-    """The marker that ends a dropped subscriber's stream."""
+    """The marker that ends a subscriber's stream before a terminal event."""
 
 
 _END_OF_STREAM = _EndOfStream()

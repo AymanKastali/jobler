@@ -6,7 +6,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
-from job_store_contract import SEEN_AT, JobStoreContract
+from job_store_contract import MODEL, NOW, SEEN_AT, JobStoreContract, axis
 from pgvector.sqlalchemy import Vector
 from postgres_test_database import session_factory_on_empty_tables
 from sqlalchemy import bindparam, text
@@ -14,7 +14,12 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from jobler.contexts.job_discovery.filters import CountryScope, MinimumSalary, RetrievalFilters
-from jobler.contexts.job_discovery.job_store import EMBEDDING_DIMENSIONS, JobStore
+from jobler.contexts.job_discovery.job_store import (
+    EMBEDDING_DIMENSIONS,
+    RETRIEVAL_ARM_SIZE,
+    JobStore,
+    RetrievalQuery,
+)
 from jobler.contexts.job_discovery.listing import Listing, Workplace
 from jobler.contexts.job_discovery.postgres_job_store import (
     _HYBRID_RETRIEVAL,
@@ -113,8 +118,8 @@ EVERY_FILTER = RetrievalFilters(
 async def test_the_vector_ranking_reads_the_hnsw_index(
     session_factory: async_sessionmaker[AsyncSession], filters: RetrievalFilters
 ) -> None:
-    # On empty tables a full scan is cheapest, so it is switched off: the plan then shows whether
-    # the query can use the index at all.
+    # On empty tables a full scan, or a sort of the few admitted Jobs, is cheapest, so both are
+    # switched off: the plan then shows whether the query can use the index at all.
     explain_retrieval = text(f"EXPLAIN {_HYBRID_RETRIEVAL.text}").bindparams(
         bindparam("embedding", type_=Vector(EMBEDDING_DIMENSIONS))
     )
@@ -130,7 +135,36 @@ async def test_the_vector_ranking_reads_the_hnsw_index(
     async with session_factory() as session, session.begin():
         connection = await session.connection()
         await connection.execute(text("SET LOCAL enable_seqscan = off"))
+        await connection.execute(text("SET LOCAL enable_sort = off"))
         plan_rows = await connection.execute(explain_retrieval, parameters)
         plan = "\n".join(row[0] for row in plan_rows)
 
     assert "ix_jobs_embedding" in plan
+
+
+async def test_narrow_filters_still_fill_the_vector_ranking(
+    session_factory: async_sessionmaker[AsyncSession], make_listing: Callable[..., Listing]
+) -> None:
+    # Every rejected Job lies nearer the query than the one admitted Job, filling the first pass
+    # of the HNSW scan; only a scan that keeps going finds the admitted one.
+    job_store = PostgresJobStore(session_factory)
+    rejected_listings = [
+        make_listing(source_job_id=f"near-{number}", company="Near")
+        for number in range(RETRIEVAL_ARM_SIZE)
+    ]
+    rejected_jobs = await job_store.save_listings(rejected_listings, SEEN_AT)
+    for stored in rejected_jobs:
+        await job_store.save_embedding(stored, MODEL, axis(0))
+    [admitted] = await job_store.save_listings(
+        [make_listing(source_job_id="far", company="Far")], SEEN_AT
+    )
+    await job_store.save_embedding(admitted, MODEL, axis(1))
+    query = RetrievalQuery(
+        ("no-keyword-matches-this",),
+        axis(0),
+        filters=RetrievalFilters(companies=frozenset({"far"})),
+    )
+
+    retrieved = await job_store.retrieve(query, NOW, 10)
+
+    assert [stored.id for stored in retrieved] == [admitted.id]

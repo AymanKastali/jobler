@@ -91,6 +91,11 @@ class LangGraphWorkflowRunner[S: BaseModel]:
         # No input: LangGraph continues the thread from its last checkpoint.
         return self._stream(None, thread_id)
 
+    async def has_checkpoint(self, thread_id: str) -> bool:
+        latest_checkpoint = await self._graph.aget_state(_thread_config(thread_id))
+        # A thread with no checkpoint reads as an empty snapshot that was never created.
+        return latest_checkpoint.created_at is not None
+
     def _stream(self, graph_input: _GraphState | None, thread_id: str) -> AsyncIterator[object]:
         return self._graph.astream(
             graph_input,

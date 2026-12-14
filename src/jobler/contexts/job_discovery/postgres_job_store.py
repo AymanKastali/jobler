@@ -69,9 +69,12 @@ _SEARCH_VECTOR_EXPRESSION = (
 # websearch_to_tsquery reads quoted phrases joined by OR; a quote inside one would end it early.
 _PHRASE_SEPARATOR = " OR "
 
-# An HNSW scan returns at most hnsw.ef_search rows (pgvector's default is 40), so the vector
-# ranking raises it to its own size, for the retrieval's transaction only.
+# An HNSW scan's first pass returns at most hnsw.ef_search rows (pgvector's default is 40), so the
+# vector ranking raises it to its own size, for the retrieval's transaction only. An iterative scan
+# keeps walking the index, nearest first, while the Filters reject what it finds, so narrow Filters
+# still fill the ranking.
 _WIDEN_VECTOR_SCAN = text(f"SET LOCAL hnsw.ef_search = {RETRIEVAL_ARM_SIZE}")
+_SCAN_VECTORS_UNTIL_FILLED = text("SET LOCAL hnsw.iterative_scan = strict_order")
 
 # The live Jobs the Filters admit: RetrievalFilters.admits in SQL. An empty array, or a null, is a
 # Filter left unset. Keyword patterns are whole-word regular expressions built by
@@ -116,11 +119,8 @@ _WORD_BOUNDARY_CLASS = f"[^[:alnum:]_{WORD_SYMBOLS}]"
 # Characters with a meaning in Postgres regular expressions, escaped in a keyword.
 _REGEX_SPECIAL_CHARACTERS = frozenset("\\^$.|?*+()[]{}")
 
-# The GIN index serves the keyword ranking. The HNSW index serves the vector ranking only while
-# nothing but the distance orders and filters the jobs table, so admission is checked on the
-# nearest Jobs it returns; a Search deletes expired Jobs before it ranks, so that check rarely
-# drops a live one, though narrow Filters can leave fewer than arm_size. The fusion then sums
-# 1 / (rrf_k + rank) over the rankings a Job appears in.
+# The GIN index serves the keyword ranking and the HNSW index the vector ranking, each filtered to
+# the admitted Jobs. The fusion then sums 1 / (rrf_k + rank) over the rankings a Job appears in.
 _HYBRID_RETRIEVAL = text(
     f"""
     WITH admitted_jobs AS ({_ADMITTED_JOBS}),
@@ -139,14 +139,14 @@ _HYBRID_RETRIEVAL = text(
     nearest_jobs AS (
         SELECT id AS job_id, embedding <=> :embedding AS distance
         FROM jobs
-        WHERE embedding IS NOT NULL
+        -- An array, not a join, so the admitted IDs filter the HNSW index scan as it walks.
+        WHERE embedding IS NOT NULL AND id = ANY(ARRAY(SELECT job_id FROM admitted_jobs))
         ORDER BY distance
         LIMIT :arm_size
     ),
     vector_ranking AS (
         SELECT job_id, row_number() OVER (ORDER BY distance, job_id) AS rank
         FROM nearest_jobs
-        WHERE job_id IN (SELECT job_id FROM admitted_jobs)
     )
     SELECT job_id, sum(1.0 / (:rrf_k + rank)) AS fused_score
     FROM (SELECT * FROM keyword_ranking UNION ALL SELECT * FROM vector_ranking) AS rankings
@@ -261,6 +261,7 @@ class PostgresJobStore:
             # The raw SQL runs on the session's connection, inside the same transaction.
             connection = await session.connection()
             await connection.execute(_WIDEN_VECTOR_SCAN)
+            await connection.execute(_SCAN_VECTORS_UNTIL_FILLED)
             fused = await connection.execute(_HYBRID_RETRIEVAL, retrieval_parameters)
             best_first_ids = [row.job_id for row in fused.all()]
             retrieved_jobs = (

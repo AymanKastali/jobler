@@ -134,6 +134,16 @@ async def test_resume_continues_from_the_last_checkpoint_without_rerunning_finis
     assert workflow.a_runs == 1
 
 
+async def test_a_thread_has_a_checkpoint_once_it_has_run() -> None:
+    runner = in_memory_workflow_runner(CounterWorkflow().definition())
+
+    has_checkpoint_before = await runner.has_checkpoint(THREAD_ID)
+    await collect(runner.run(THREAD_ID, CounterState()))
+
+    assert has_checkpoint_before is False
+    assert await runner.has_checkpoint(THREAD_ID) is True
+
+
 @pytest.mark.postgres
 async def test_the_postgres_checkpointer_resumes_across_runner_instances(
     test_database_url: str,

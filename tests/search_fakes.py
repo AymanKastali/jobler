@@ -91,11 +91,16 @@ class CountingSourceAdapter:
 
     source: str = "himalayas"
     jobs_per_query: int = 3
+    workplaces: frozenset[Workplace] = frozenset(Workplace)
     fetch_counts: Counter[SourceQuery] = field(default_factory=Counter)
 
     @property
     def terms(self) -> SourceTerms:
         return SourceTerms(source=self.source, max_requests_per_minute=60)
+
+    @property
+    def listed_workplaces(self) -> frozenset[Workplace]:
+        return self.workplaces
 
     async def fetch_listings(self, query: SourceQuery) -> tuple[Listing, ...]:
         self.fetch_counts[query] += 1
@@ -113,6 +118,10 @@ class FailingSourceAdapter:
     @property
     def terms(self) -> SourceTerms:
         return SourceTerms(source=self.source, max_requests_per_minute=60)
+
+    @property
+    def listed_workplaces(self) -> frozenset[Workplace]:
+        return frozenset(Workplace)
 
     async def fetch_listings(self, query: SourceQuery) -> tuple[Listing, ...]:  # noqa: ARG002
         raise SourceFetchError(self.source)

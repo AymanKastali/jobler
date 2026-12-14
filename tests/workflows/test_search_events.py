@@ -110,6 +110,16 @@ async def search_store() -> InMemorySearchStore:
     return store
 
 
+async def test_ending_the_streams_ends_every_subscriber_without_a_terminal_event() -> None:
+    broker = SearchEventBroker()
+
+    async with broker.subscribe(1) as first, broker.subscribe(1) as second:
+        broker.end_streams(1)
+        received = [event async for event in first] + [event async for event in second]
+
+    assert received == []
+
+
 async def test_progress_of_a_completed_search_is_its_snapshot_then_its_result(
     search_store: InMemorySearchStore,
 ) -> None:

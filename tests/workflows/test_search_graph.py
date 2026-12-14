@@ -17,6 +17,7 @@ from search_fakes import (
 )
 
 from jobler.contexts.job_discovery.filters import Filters
+from jobler.contexts.job_discovery.listing import Workplace
 from jobler.contexts.job_discovery.search_store import SearchStatus
 from jobler.contexts.job_discovery.source_adapter import SourceQuery
 from jobler.infrastructure.database import STORE_UNREACHABLE_ERRORS
@@ -107,6 +108,23 @@ async def test_broadening_that_yields_no_new_query_stops_the_loop() -> None:
     search = await services.search_store.get(1)
     assert len(of_type(events, Broadening)) == 1
     assert len(of_type(events, AttemptStarted)) == 1
+    assert search is not None
+    assert search.status is SearchStatus.COMPLETED
+
+
+async def test_no_broadening_when_no_source_lists_a_job_the_filters_admit() -> None:
+    planner = ScriptedQueryPlanner()
+    remote_only_source = CountingSourceAdapter(workplaces=frozenset({Workplace.REMOTE}))
+    services = search_services(
+        source_adapters=[remote_only_source], planner=planner, judge=ConstantJudge(score=30)
+    )
+    on_site_in_germany = Filters(workplaces=(Workplace.ON_SITE,), countries=("DE",))
+
+    events = await run_search(services, on_site_in_germany)
+
+    search = await services.search_store.get(1)
+    assert of_type(events, Broadening) == []
+    assert planner.broaden_calls == []
     assert search is not None
     assert search.status is SearchStatus.COMPLETED
 

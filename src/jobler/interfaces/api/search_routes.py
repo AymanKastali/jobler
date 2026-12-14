@@ -33,9 +33,12 @@ from jobler.workflows.search_runner import (
     NoProfileSaved,
     SearchAlreadyCompleted,
     SearchNotFound,
+    SearchNotResumable,
+    UnknownSources,
 )
 
 _SEARCH_RUNNING_DETAIL = "A Search is running; only one runs at a time."
+_UNKNOWN_SOURCES_DETAIL = "The Source Filter names a Source Jobler does not search."
 
 _START_ERROR_RESPONSES: ErrorResponses = {
     NoProfileSaved: (
@@ -50,6 +53,10 @@ _RESUME_ERROR_RESPONSES: ErrorResponses = {
         "This Search has completed; start a new Search instead.",
     ),
     SearchLocked: (status.HTTP_409_CONFLICT, "This Search is already being resumed."),
+    SearchNotResumable: (
+        status.HTTP_409_CONFLICT,
+        "This Search stopped before its first checkpoint; start a new Search instead.",
+    ),
 }
 
 search_router = APIRouter(prefix="/searches")
@@ -66,6 +73,8 @@ async def start_search(
         raise _search_running_conflict(error) from error
     except NoProfileSaved as error:
         raise http_error_for(error, _START_ERROR_RESPONSES) from error
+    except UnknownSources as error:
+        raise _unknown_sources_error(error) from error
     response.headers["Location"] = f"/searches/{search_id}"
     return SearchStartedResponse(search_id=search_id)
 
@@ -109,7 +118,7 @@ async def resume_search(search_id: int, runner: SearchRunnerDependency) -> Searc
         await runner.resume(search_id)
     except SearchAlreadyRunning as error:
         raise _search_running_conflict(error) from error
-    except (SearchNotFound, SearchAlreadyCompleted, SearchLocked) as error:
+    except (SearchNotFound, SearchAlreadyCompleted, SearchLocked, SearchNotResumable) as error:
         raise http_error_for(error, _RESUME_ERROR_RESPONSES) from error
     return SearchStartedResponse(search_id=search_id)
 
@@ -117,3 +126,9 @@ async def resume_search(search_id: int, runner: SearchRunnerDependency) -> Searc
 def _search_running_conflict(error: SearchAlreadyRunning) -> HTTPException:
     detail = {"message": _SEARCH_RUNNING_DETAIL, "running_search_id": error.running_search_id}
     return HTTPException(status.HTTP_409_CONFLICT, detail)
+
+
+def _unknown_sources_error(error: UnknownSources) -> HTTPException:
+    # The detail names the Sources Jobler knows, never the names the request sent.
+    detail = {"message": _UNKNOWN_SOURCES_DETAIL, "known_sources": list(error.known_sources)}
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail)

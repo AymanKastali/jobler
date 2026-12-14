@@ -16,7 +16,11 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict
 
 from jobler.contexts.candidate.profile import Profile
-from jobler.contexts.job_discovery.filters import Filters, retrieval_filters
+from jobler.contexts.job_discovery.filters import (
+    Filters,
+    admitted_workplaces,
+    retrieval_filters,
+)
 from jobler.contexts.job_discovery.job_store import JobStore
 from jobler.contexts.job_discovery.query_plan import (
     QueryPlan,
@@ -26,7 +30,7 @@ from jobler.contexts.job_discovery.query_plan import (
 )
 from jobler.contexts.job_discovery.query_planner import QueryPlanner
 from jobler.contexts.job_discovery.search_store import PlannedAttempt, SearchMatch, SearchStore
-from jobler.contexts.job_discovery.source_adapter import SourceAdapter, SourceQuery
+from jobler.contexts.job_discovery.source_adapter import SourceAdapter, SourceQuery, source_key
 from jobler.infrastructure.database import STORE_UNREACHABLE_ERRORS
 from jobler.infrastructure.embedder import EmbedderUnavailable
 from jobler.infrastructure.structured_llm import LlmOutputInvalid, LlmUnavailable
@@ -111,7 +115,6 @@ class SearchState(BaseModel):
 
 def search_workflow(services: SearchServices) -> WorkflowDefinition[SearchState]:
     """The search graph as a workflow, its nodes bound to the services."""
-    limits = services.limits
 
     def bound(node: SearchNode) -> _BoundNode:
         async def action(state: SearchState, emit: EmitSearchEvent) -> SearchState:
@@ -120,7 +123,7 @@ def search_workflow(services: SearchServices) -> WorkflowDefinition[SearchState]
         return action
 
     def choose_after_judging(state: SearchState) -> str:
-        return after_judging(state, limits)
+        return after_judging(state, services.limits, services.source_adapters)
 
     steps = (
         _step("plan_queries", bound(plan_queries), "fetch_and_store"),
@@ -216,9 +219,9 @@ def _allowed_source_adapters(
     """The adapters of the Sources the Filters name, or every adapter when they name none."""
     if not filters.sources:
         return list(source_adapters)
-    wanted_sources = filters.casefolded_sources
+    wanted_sources = filters.source_keys
     return [
-        adapter for adapter in source_adapters if adapter.terms.source.casefold() in wanted_sources
+        adapter for adapter in source_adapters if source_key(adapter.terms.source) in wanted_sources
     ]
 
 
@@ -277,14 +280,31 @@ def strong_match_count(state: SearchState, strong_match_score: int) -> int:
     return sum(1 for score in scores if score >= strong_match_score)
 
 
-def after_judging(state: SearchState, limits: SearchLimits) -> str:
-    """Finish with enough Strong Matches or no attempts left; otherwise broaden."""
+def after_judging(
+    state: SearchState, limits: SearchLimits, source_adapters: Sequence[SourceAdapter]
+) -> str:
+    """Broaden while it can help; finish with enough Strong Matches, or no attempts left.
+
+    Broadening cannot help when no Source the Filters allow lists a Job the Filters admit, as
+    when the Profile wants no remote work and every Source lists remote jobs only.
+    """
     strong_matches = strong_match_count(state, limits.strong_match_score)
     has_enough_strong_matches = strong_matches >= limits.enough_strong_matches
     has_no_attempts_left = state.attempt >= limits.max_attempts
-    if has_enough_strong_matches or has_no_attempts_left:
+    broadening_cannot_find_jobs = not _sources_list_admitted_jobs(state, source_adapters)
+    should_finish = has_enough_strong_matches or has_no_attempts_left or broadening_cannot_find_jobs
+    if should_finish:
         return "finish"
     return "broaden"
+
+
+def _sources_list_admitted_jobs(
+    state: SearchState, source_adapters: Sequence[SourceAdapter]
+) -> bool:
+    """Whether a Source the Filters allow lists Jobs whose workplace the Filters admit."""
+    workplaces = admitted_workplaces(state.filters, state.profile.location_preferences)
+    allowed_adapters = _allowed_source_adapters(source_adapters, state.filters)
+    return any(adapter.listed_workplaces & workplaces for adapter in allowed_adapters)
 
 
 async def broaden(

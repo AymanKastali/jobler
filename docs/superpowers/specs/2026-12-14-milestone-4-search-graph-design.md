@@ -81,7 +81,7 @@ start → plan_queries → fetch_and_store → rank → judge → enough?
 | `fetch_and_store` | Every Source × every query of the plan, concurrently, within rate limits. Stores open Listings as Jobs and records failed Sources. Expired-Job cleanup runs once, on the first attempt. | stored Job IDs, failed Sources |
 | `rank` | Embeds unembedded Jobs, runs Hybrid Retrieval with the Filters, then Reranks into the Shortlist. Emits the ranked list. The keyword arm's phrases are the Profile's plus every title and keyword of the Query Plans tried so far; the meaning arm and Rerank still read the Profile text. | Shortlist Job IDs in order |
 | `judge` | The Judge scores each Shortlisted Job, writes each Match to `search_matches` as it lands, and emits it. | Matches |
-| `enough?` | Counts strong Matches (score ≥ 60) across every attempt so far. | — |
+| `enough?` | Counts strong Matches (score ≥ 60) across every attempt so far. Finishes instead of broadening when no Source the Filters allow lists a workplace the Filters admit, as when the Profile wants no remote work and every Source lists remote jobs only. | — |
 | `broaden` | One Structured LLM call: Profile + Filters + every Query Plan tried + the strong-Match count → a wider Query Plan. | the next attempt's Query Plan |
 | `finish` | Writes the final ranks to `search_matches` and sets the status to completed. | — |
 
@@ -111,10 +111,10 @@ start → plan_queries → fetch_and_store → rank → judge → enough?
 | `countries` | ISO 3166-1 alpha-2 codes | retrieval | Becomes Country Scope (below). |
 | `workplaces` | any of `remote`, `hybrid`, `on_site` | retrieval | A Job's workplace is one of them. |
 | `posted_within_days` | 1–365 | retrieval | `posted_at` is within the window. |
-| `sources` | Source names | fetch and retrieval | Only these Sources are fetched, and the Job has a Listing from one of them. |
+| `sources` | Source names | fetch and retrieval | Only these Sources are fetched, and the Job has a Listing from one of them. A name Jobler has no Source for is refused with `422`, since it would fetch nothing. |
 | `companies` | names, case-insensitive | retrieval | The Job's company is one of them. |
 | `min_salary` | yearly amount + ISO 4217 currency | retrieval | A Job with a yearly salary in that currency passes when its maximum (or its minimum, if no maximum) reaches the amount. A Job with no salary, another currency or a non-yearly salary passes and is labelled unverified. The label is computed when the result is read, not stored. |
-| `include_keywords` / `exclude_keywords` | texts | retrieval, and the planner | The Job text contains every include keyword and none of the exclude keywords, as whole words, ignoring case. |
+| `include_keywords` / `exclude_keywords` | texts | retrieval, and the planner | The Job's title, company, location and plain-text description contain every include keyword and none of the exclude keywords, as whole words, ignoring case. Markup and labels are never matched. |
 | `min_match_score` | 0–100 | the result | Matches below it are left out of the Search's result, but still stored. |
 
 **Country Scope:** the `countries` Filter if set, otherwise the Profile's preferred countries, plus remote Jobs as the Profile's remote preference allows.
@@ -128,7 +128,7 @@ start → plan_queries → fetch_and_store → rank → judge → enough?
 
 Himalayas is remote-only, so today only the remote rules bite. The on-site and hybrid rules are written for milestone 5's Sources and are tested now.
 
-**Why the Filters are applied in retrieval:** they narrow the candidates before Rerank and the Judge, the expensive stages, so the Shortlist is 40 Jobs that already pass. That is design §8 step 5. Both job stores implement them, so the job store contract tests cover every Filter.
+**Why the Filters are applied in retrieval:** they narrow the candidates before Rerank and the Judge, the expensive stages, so the Shortlist is 40 Jobs that already pass. That is design §8 step 5. Both job stores implement them, so the job store contract tests cover every Filter. In Postgres, the meaning arm filters inside its HNSW scan, which keeps walking the index while the Filters reject what it finds, so narrow Filters still fill the arm.
 
 ## Job fields
 
@@ -149,16 +149,16 @@ Himalayas is remote-only, so today only the remote rules bite. The on-site and h
 A Search is long: minutes of fetching, embedding, a CPU Rerank and 40 LLM calls. It runs on a laptop that sleeps, restarts and loses Ollama, so these are normal events, not edge cases. The design follows durable-workflow practice:
 
 1. **Run in the background, not in the request.** `POST /searches` creates the Search row, starts the graph as an app-owned asyncio task and returns `202` with the Search ID. The HTTP request, and any SSE client, only observe.
-2. **Checkpoint every node.** LangGraph's Postgres checkpointer saves the state after each node, with the Search ID as the thread ID. The checkpointer's tables are the library's own, created by its setup call at startup and excluded from Alembic's autogenerate.
+2. **Checkpoint every node.** LangGraph's Postgres checkpointer saves the state after each node, before the next one starts, through a pool that replaces a dropped connection. The thread ID is the Search ID with its start time, so a Search that ever reuses an ID never inherits old checkpoints. The checkpointer's tables are the library's own, created by its setup call at startup and excluded from Alembic's autogenerate.
 3. **Retry transient failures in place.** Each node that calls a model or the network has a LangGraph retry policy: 3 attempts with exponential backoff, for unreachable-model and database-connection errors only. A Source failure is not retried here: it is recorded, as in milestone 1.
 4. **Stop resumably, never silently.** A node that still fails stops the run. The Search becomes `interrupted` with a reason:
    - `model_unreachable`
    - `store_unreachable`
    - `unexpected` (logged with its traceback; the stored reason carries no Profile or Job text)
-5. **Detect orphans at startup.** One process runs Searches, so any Search still `running` when the app starts belongs to a dead process. Startup marks it `interrupted` with reason `restarted`.
+5. **Detect orphans.** A `running` Search whose run lock is free has no runner: its process died, or the store failed as it stopped. Startup, and every start and resume, mark it `interrupted` with reason `restarted`, so it never blocks a new Search.
 6. **One runner per Search.** The runner takes a Postgres session-level advisory lock on the Search ID for the whole run. A resume that cannot take the lock is refused with `409`. This holds even if a second process is started by mistake, which also makes step 5 safe.
-7. **Resume explicitly.** `POST /searches/{id}/resume` re-takes the lock, sets the Search to `running` and continues the graph from its last checkpoint. Completed nodes don't run again, so nothing is fetched again.
-8. **Shut down gracefully.** On app shutdown, the lifespan cancels the running task and marks its Search `interrupted` with reason `shutdown`, before closing the database.
+7. **Resume explicitly.** `POST /searches/{id}/resume` re-takes the lock, sets the Search to `running` and continues the graph from its last checkpoint. Completed nodes don't run again, so nothing is fetched again. A Search that stopped before its first checkpoint has nothing to resume from, and is refused with `409`.
+8. **Shut down gracefully.** On app shutdown, the lifespan cancels the running task and marks its Search `interrupted` with reason `shutdown`, before closing the database. Uvicorn first waits for open responses, and an event stream never ends by itself, so `make api` bounds that wait (`--timeout-graceful-shutdown`).
 
 **Why not resume automatically at startup?** A resumed Search spends minutes of CPU and GPU. The Candidate may have started the app for something else, or edited their Profile since, and an orphaned Search may have been interrupted by the very fault that is still present. So interrupted Searches are listed, with their reason, and the Candidate decides. A resume keeps the Profile snapshot the Search started with, so its results stay consistent. To search with the edited Profile, the Candidate starts a new Search.
 
@@ -182,7 +182,7 @@ The graph's nodes emit domain events through the graph's custom stream. An in-pr
 | `search_completed` | the final result, as `GET /searches/{id}` returns it |
 | `search_interrupted` | reason |
 
-- **The stream ends** after `search_completed` or `search_interrupted`.
+- **The stream ends** after `search_completed` or `search_interrupted`. If a completed Search's result cannot be read to build `search_completed`, the stream ends without it, and the reconnecting client reads the Search afresh.
 - **Connecting to a Search that has finished** yields its `snapshot` and its terminal event, then closes.
 - **A heartbeat comment** goes out every 15 seconds, so proxies keep the connection open.
 - **No event carries Profile text, or text from an exception.**
@@ -204,7 +204,7 @@ One Alembic revision, `0004_searches`:
   - `reasons` (JSONB);
   - primary key `(search_id, job_id)`;
   - `job_id` cascades on Job deletion, so retention keeps working.
-- **`jobs`:** `countries text[]`, `is_restricted_to_unknown_countries boolean`, `workplace text`, `salary_minimum numeric`, `salary_maximum numeric`, `salary_currency char(3)`, `salary_is_yearly boolean`, and `keyword_text text` (the plain text the keyword Filters search, written by the application because SQL cannot strip HTML the same way), plus the indexes retrieval's Filters need (left to the builder, checked with `EXPLAIN` as in milestone 3).
+- **`jobs`:** `countries text[]`, `is_restricted_to_unknown_countries boolean`, `workplace text`, `salary_minimum numeric`, `salary_maximum numeric`, `salary_currency char(3)`, `salary_is_yearly boolean`, and `keyword_text text` (the plain text the keyword Filters search, written by the application because SQL cannot strip HTML the same way), plus the indexes retrieval's Filters need (left to the builder, checked with `EXPLAIN` as in milestone 3). Jobs stored before this revision get their countries and keyword text rebuilt from their stored Listing; their salary was never stored, so it stays unknown until the Job is fetched again.
 - **The LangGraph checkpoint tables:** created by the checkpointer's own setup, not by Alembic. `alembic check` ignores them through an `include_object` filter.
 
 **New Jobs:** a Job is new in a Search when its `first_seen_at` is later than the `finished_at` of the latest Search that completed before this one started. Comparing with that Search's start instead would mark every Job it found as new again, since it stores its Jobs after it starts. The first Search marks every Job new. This is computed when the result is read, not stored, so it stays true when Searches are deleted later.
@@ -217,11 +217,11 @@ A `SearchStore` Protocol has a Postgres implementation and an in-memory implemen
 
 | Endpoint | Request | Success | Failures |
 |---|---|---|---|
-| `POST /searches` | `{"filters": {...}}`; every Filter optional | `202` `{"search_id": ...}` with a `Location` header | `409` no Profile saved · `409` a Search is running (body names it) · `422` invalid Filters |
+| `POST /searches` | `{"filters": {...}}`; every Filter optional | `202` `{"search_id": ...}` with a `Location` header | `409` no Profile saved · `409` a Search is running (body names it) · `422` invalid Filters, or a `sources` Filter naming a Source Jobler does not search (body lists the known ones) |
 | `GET /searches` | | Searches newest first: ID, status, reason, Filters, started/finished times, strong-Match count | |
 | `GET /searches/{id}` | | the Search: status, Filters, Query Plans, failed Sources, ranked Jobs, each with its Match and `is_new` | `404` |
 | `GET /searches/{id}/events` | | `text/event-stream`, per [Progress events](#progress-events-sse) | `404` |
-| `POST /searches/{id}/resume` | | `202` | `404` · `409` completed, or already running |
+| `POST /searches/{id}/resume` | | `202` | `404` · `409` completed, already running, or stopped before its first checkpoint |
 | `GET /jobs` | | unchanged | |
 
 - **Free-text `keywords` input is gone.** The Query Plan replaces it, and `include_keywords` is how the Candidate insists on a term. No client reads the old shape; the UI is milestone 8.
