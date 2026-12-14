@@ -59,3 +59,28 @@ def test_a_listing_cannot_be_changed(make_listing: Callable[..., Listing]) -> No
 
     with pytest.raises(FrozenInstanceError):
         listing.title = "Changed"  # ty: ignore[invalid-assignment] - the refused change is the input under test
+
+
+NOW = datetime(2026, 12, 14, tzinfo=UTC)
+ONE_DAY = timedelta(days=1)
+
+
+def test_expires_at_defaults_to_none(make_listing: Callable[..., Listing]) -> None:
+    assert make_listing().expires_at is None
+
+
+def test_an_expiry_date_without_a_timezone_is_refused(
+    make_listing: Callable[..., Listing],
+) -> None:
+    with pytest.raises(ValueError, match="expires_at must have a timezone"):
+        make_listing(expires_at=datetime(2027, 1, 1))  # noqa: DTZ001 - the missing timezone is the point
+
+
+@pytest.mark.parametrize(
+    ("expires_at", "has_expired"),
+    [(None, False), (NOW + ONE_DAY, False), (NOW, True), (NOW - ONE_DAY, True)],
+)
+def test_has_expired_by(
+    make_listing: Callable[..., Listing], expires_at: datetime | None, *, has_expired: bool
+) -> None:
+    assert make_listing(expires_at=expires_at).has_expired_by(NOW) is has_expired

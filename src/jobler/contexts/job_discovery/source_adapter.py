@@ -1,0 +1,44 @@
+"""The Source Adapter Protocol: what every Source's adapter promises the rest of Jobler.
+
+An adapter returns the Listings its Source reports for some keywords, in the Source's order and
+with no identity repeated. A failed fetch raises SourceFetchError instead of returning part of a
+list; a single job the adapter cannot turn into a valid Listing is skipped.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Protocol
+
+from jobler.contexts.job_discovery.listing import Listing
+
+
+class SourceAdapter(Protocol):
+    """Fetches one Source's jobs as Listings, honouring that Source's Terms."""
+
+    @property
+    def terms(self) -> SourceTerms: ...
+
+    async def fetch_listings(self, keywords: str) -> tuple[Listing, ...]: ...
+
+
+class JsonFetcher(Protocol):
+    """Fetches a URL and reads its body as JSON; what an adapter needs from HTTP."""
+
+    async def fetch_json(self, url: str, params: Mapping[str, str | int]) -> object:
+        """Return the parsed body, or raise jobler.infrastructure.http_client.HttpFetchError."""
+        ...
+
+
+@dataclass(frozen=True)
+class SourceTerms:
+    """A Source's terms for programmatic access, as far as fetching reads them."""
+
+    source: str
+    max_requests_per_minute: int
+
+
+class SourceFetchError(Exception):
+    """A Source could not be reached, or answered with something that is not a page of jobs."""
+
+    def __init__(self, source: str) -> None:
+        super().__init__(f"could not fetch jobs from {source}")

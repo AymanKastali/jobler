@@ -47,7 +47,7 @@ Each Source Adapter is an **anti-corruption layer**: it translates a Source's ow
 | **Attribution** | The visible "via [Source]" link that Source Terms require. | credit |
 | **Injection Scan** | Checking a Job's description for instructions aimed at the LLM before any LLM reads it. A flagged Job stays listed with a warning; its description is withheld from the Judge and tailoring. | sanitising, filtering |
 | **Low-detail Job** | A Job whose only Listings carry a snippet, not a full description (e.g. Jooble). Its Match is marked less certain. | — |
-| **Expired at source** | The Listing no longer exists at its Source. Untracked Jobs are then deleted; tracked Jobs stay as the Candidate's records. | stale, dead |
+| **Expired at source** | The Listing no longer exists at its Source, or its Source's expiry date has passed. Untracked Jobs are then deleted; tracked Jobs stay as the Candidate's records. | stale, dead |
 | **Coverage Gap** | A region or market with no legal Source of full listings. Stated openly in the UI and README. | — |
 | **Search** | One on-demand run of the search loop, with its Filters, Query Plans and results. | query (for the whole run), sync |
 | **Filters** | Constraints the Candidate sets on a Search: country, workplace, minimum Match Score, date posted, Source, company, salary, keywords. | criteria |

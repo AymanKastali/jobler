@@ -242,7 +242,7 @@ On "Search now", the API starts the search graph and streams its progress to the
 
 - Profile.
 - CV versions (original, enhanced, tailored, with lineage) and cover letters.
-- Jobs: normalised fields, source links, first seen / last seen, expired flag, injection-scan result.
+- Jobs: normalised fields, source links, first seen / last seen, injection-scan result. An expired Job is deleted, not flagged.
 - Job embeddings (a pgvector column with an HNSW index) and the full-text index (a generated `tsvector` column with a GIN index).
 - Searches: filters, queries tried, timestamp.
 - Match results per job and search.
@@ -250,6 +250,8 @@ On "Search now", the API starts the search graph and streams its progress to the
 - Grounding verdicts per Claim.
 - LLM cache and source fetch log.
 - LangGraph checkpoints, in the library's own tables.
+
+Milestone 1 stores only the `jobs` and `listings` tables. Expired Jobs are deleted rather than flagged, as Himalayas' terms require. The other tables arrive with the milestones that use them.
 
 ORM: SQLModel (on SQLAlchemy 2) with the pgvector integration; **Alembic** migrations. Connection settings come from env vars. Data lives in a Docker volume, outside git.
 
