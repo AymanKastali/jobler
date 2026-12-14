@@ -5,7 +5,7 @@
 # so uv, the dev dependency groups and the build cache never ship. Both stages use the same Python
 # image, so the environment's interpreter path is identical in each.
 
-FROM docker.io/library/python:3.14.11-slim-trixie AS build
+FROM docker.io/library/python:3.15.2-slim-trixie AS build
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
 
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable
 
 
-FROM docker.io/library/python:3.14.11-slim-trixie AS runtime
+FROM docker.io/library/python:3.15.2-slim-trixie AS runtime
 
 # The user's UID matches the host user's, so the bind-mounted data/ folder stays writable by both.
 ARG JOBLER_UID=1000
