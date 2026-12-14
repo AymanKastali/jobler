@@ -89,6 +89,7 @@ ignore = [
     "COM812", # conflicts with the formatter
     "ISC001", # conflicts with the formatter
     "CPY",    # no per-file copyright headers
+    "RET504", # a result is named before it is returned, so its meaning reads at a glance
 ]
 
 [tool.ruff.lint.per-file-ignores]
