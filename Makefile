@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install hooks format lint security imports typecheck test check audit up up-vllm down logs clean
+.PHONY: help install hooks format lint security imports typecheck test check audit migrate up up-vllm down logs clean
 # pipefail: a failing step inside a pipeline (e.g. the audit's export) fails the recipe.
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -30,13 +30,11 @@ imports: ## Check the dependency-direction contracts with import-linter
 typecheck: ## Type-check the source with ty
 	uv run --quiet ty check src/
 
-# The coverage gate fails a run with no tests, so the target passes until the first test lands.
-test: ## Run the unit tests with coverage (skips tests that need Ollama or Postgres)
-	@if [ -z "$$(find tests -name 'test_*.py' -print -quit)" ]; then \
-		echo "test: no tests yet"; \
-	else \
-		uv run pytest -m "not ollama and not postgres"; \
-	fi
+# The Postgres store tests run only when a test database is given (CI always gives one).
+SKIP_POSTGRES_MARKER := $(if $(JOBLER_TEST_DATABASE_URL),,and not postgres)
+
+test: ## Run the tests with coverage (skips Ollama tests, and Postgres tests unless JOBLER_TEST_DATABASE_URL is set)
+	uv run pytest -m "not ollama $(SKIP_POSTGRES_MARKER)"
 
 check: ## Every hook on all files, commit and push stages: exactly what CI runs
 	uv run prek run --all-files --show-diff-on-failure --hook-stage pre-commit
@@ -58,6 +56,9 @@ audit: ## Scan the locked dependencies for known vulnerabilities (retried once i
 
 up: ## Start Postgres (pgvector) and Langfuse in Docker; Langfuse is on http://localhost:3000
 	docker compose up --detach --wait
+
+migrate: ## Apply the database migrations (needs make up)
+	uv run alembic upgrade head
 
 up-vllm: ## Also start the optional vLLM server on http://localhost:8001 by default (needs more than 8 GB VRAM)
 	docker compose --profile vllm up --detach --wait

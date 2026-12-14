@@ -147,7 +147,13 @@ services:
     image: docker.io/vllm/vllm-openai:v0.34.0
     profiles: [vllm]
     restart: unless-stopped
-    command: ["--model", "${VLLM_MODEL:-Qwen/Qwen3.5-9B}", "--max-model-len", "${VLLM_MAX_MODEL_LEN:-16384}"]
+    command:
+      [
+        "--model",
+        "${VLLM_MODEL:-Qwen/Qwen3.5-9B}",
+        "--max-model-len",
+        "${VLLM_MAX_MODEL_LEN:-16384}",
+      ]
     ports:
       - "127.0.0.1:${VLLM_PORT:-8001}:8000"
     volumes:

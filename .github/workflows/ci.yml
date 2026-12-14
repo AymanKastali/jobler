@@ -16,6 +16,23 @@ jobs:
   check:
     name: Every git hook (make check)
     runs-on: ubuntu-latest
+    # The Postgres store tests run in the test hook against this database.
+    services:
+      postgres:
+        image: docker.io/pgvector/pgvector:1.0.0-pg18
+        env:
+          POSTGRES_USER: jobler
+          POSTGRES_PASSWORD: jobler
+          POSTGRES_DB: jobler_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jobler -d jobler_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      JOBLER_TEST_DATABASE_URL: postgresql+psycopg://jobler:jobler@localhost:5432/jobler_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
