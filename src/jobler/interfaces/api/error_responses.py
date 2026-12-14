@@ -6,7 +6,7 @@ from fastapi import HTTPException
 # the Candidate's text or a Job's.
 type ErrorResponses = dict[type[Exception], tuple[int, str]]
 
-# Both the Profile draft and the Search ask the chat model, so both tell the Candidate this.
+# What the Candidate is told when the chat model cannot be reached.
 LLM_UNAVAILABLE_DETAIL = (
     "The model is unreachable. Check that Ollama is running and the model is pulled."
 )

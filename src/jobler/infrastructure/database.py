@@ -5,10 +5,22 @@ The async engine and its sessions, the one MetaData the migrations read, and the
 
 from datetime import UTC, datetime
 
+import psycopg
 from sqlalchemy import DateTime, Dialect, TypeDecorator
+from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
+
+# The errors of a database that could not be reached or dropped the connection: worth retrying.
+# SQLAlchemy wraps the driver's errors; the checkpointer uses psycopg directly, which raises them
+# unwrapped.
+STORE_UNREACHABLE_ERRORS: tuple[type[Exception], ...] = (
+    OperationalError,
+    InterfaceError,
+    psycopg.OperationalError,
+    psycopg.InterfaceError,
+)
 
 # Every SQLModel table joins this one MetaData, so the migrations see each of them.
 TABLE_METADATA = SQLModel.metadata

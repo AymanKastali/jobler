@@ -9,9 +9,13 @@ from abc import ABC, abstractmethod
 import pytest
 import respx
 
-from jobler.contexts.job_discovery.source_adapter import SourceAdapter, SourceFetchError
+from jobler.contexts.job_discovery.source_adapter import (
+    SourceAdapter,
+    SourceFetchError,
+    SourceQuery,
+)
 
-CONTRACT_KEYWORDS = "python developer"
+CONTRACT_QUERY = SourceQuery(("python", "developer"))
 
 
 class SourceAdapterContract(ABC):
@@ -22,11 +26,11 @@ class SourceAdapterContract(ABC):
 
     @abstractmethod
     def serve_one_job(self, respx_mock: respx.MockRouter) -> str:
-        """Serve one job for CONTRACT_KEYWORDS and return its source job ID."""
+        """Serve one job for CONTRACT_QUERY and return its source job ID."""
 
     @abstractmethod
     def serve_one_job_twice(self, respx_mock: respx.MockRouter) -> str:
-        """Serve the same job twice for CONTRACT_KEYWORDS and return its source job ID."""
+        """Serve the same job twice for CONTRACT_QUERY and return its source job ID."""
 
     @abstractmethod
     def serve_no_jobs(self, respx_mock: respx.MockRouter) -> None: ...
@@ -40,7 +44,7 @@ class SourceAdapterContract(ABC):
         adapter = self.build_adapter()
         job_id = self.serve_one_job(respx_mock)
 
-        listings = await adapter.fetch_listings(CONTRACT_KEYWORDS)
+        listings = await adapter.fetch_listings(CONTRACT_QUERY)
 
         assert [listing.source_job_id for listing in listings] == [job_id]
         assert listings[0].source == adapter.terms.source
@@ -51,7 +55,7 @@ class SourceAdapterContract(ABC):
         adapter = self.build_adapter()
         self.serve_no_jobs(respx_mock)
 
-        listings = await adapter.fetch_listings(CONTRACT_KEYWORDS)
+        listings = await adapter.fetch_listings(CONTRACT_QUERY)
 
         assert listings == ()
 
@@ -59,7 +63,7 @@ class SourceAdapterContract(ABC):
         adapter = self.build_adapter()
         job_id = self.serve_one_job_twice(respx_mock)
 
-        listings = await adapter.fetch_listings(CONTRACT_KEYWORDS)
+        listings = await adapter.fetch_listings(CONTRACT_QUERY)
 
         assert [listing.source_job_id for listing in listings] == [job_id]
 
@@ -70,4 +74,4 @@ class SourceAdapterContract(ABC):
         self.serve_server_error(respx_mock)
 
         with pytest.raises(SourceFetchError):
-            await adapter.fetch_listings(CONTRACT_KEYWORDS)
+            await adapter.fetch_listings(CONTRACT_QUERY)

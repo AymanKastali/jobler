@@ -38,13 +38,20 @@ A Search ranks every live Job against the Profile: keyword and vector rankings f
 
 | Status | Spec | Plan | PR |
 |---|---|---|---|
-| building | [milestone 3](superpowers/specs/2026-12-14-milestone-3-ranking-design.md) | [milestone 3](superpowers/plans/2026-12-14-milestone-3-ranking.md) | [#9](https://github.com/AymanKastali/jobler/pull/9) |
+| done | [milestone 3](superpowers/specs/2026-12-14-milestone-3-ranking-design.md) | [milestone 3](superpowers/plans/2026-12-14-milestone-3-ranking.md) | [#9](https://github.com/AymanKastali/jobler/pull/9) |
+
+## Milestone 4 — The Search Graph: Query Plans, Filters, Broadening and Resumable Searches
+
+A Search plans its own queries from the Profile, honours the Candidate's Filters, broadens until it finds enough strong Matches, streams its progress over SSE, and resumes from its last checkpoint after a crash. Searches are stored with their Matches, and New Jobs are marked.
+
+| Status | Spec | Plan | PR |
+|---|---|---|---|
+| building | [milestone 4](superpowers/specs/2026-12-14-milestone-4-search-graph-design.md) | [milestone 4](superpowers/plans/2026-12-14-milestone-4-search-graph.md) | |
 
 ## Later milestones
 
 | # | Milestone | Design |
 |---|---|---|
-| 4 | The search graph: Query Plan, Filters, Broadening, stored and resumable Searches with their Matches, New Jobs | §2, §8, §12 |
 | 5 | The remaining Sources, Deduplication and the Injection Scan | §7, §10a |
 | 6 | Application Tracking | §2, §12 |
 | 7 | CV Studio: Tailored CVs, Cover Letters, the Grounding Check and PDF export | §10 |

@@ -6,10 +6,11 @@ and a vector ranking, fused with reciprocal rank fusion (design §16 fixes the n
 
 import hashlib
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from jobler.contexts.job_discovery.filters import RetrievalFilters
 from jobler.contexts.job_discovery.job import Job
 from jobler.contexts.job_discovery.listing import Listing
 from jobler.infrastructure.embedder import Embedding
@@ -39,6 +40,10 @@ class JobStore(Protocol):
         """Every Job not expired by now, most recently posted first, ties broken by ID."""
         ...
 
+    async def find_jobs(self, job_ids: Sequence[int]) -> tuple[StoredJob, ...]:
+        """The Jobs with these IDs that still exist, in the order of job_ids."""
+        ...
+
     async def delete_expired(self, now: datetime, unseen_for: timedelta) -> int:
         """Delete every Job expired by now or not seen for longer than unseen_for; count them."""
         ...
@@ -59,7 +64,7 @@ class JobStore(Protocol):
     async def retrieve(
         self, query: RetrievalQuery, now: datetime, limit: int
     ) -> tuple[StoredJob, ...]:
-        """At most limit live Jobs, best first by Hybrid Retrieval, ties broken by ID."""
+        """At most limit live Jobs the Filters admit, best first by Hybrid Retrieval, ties by ID."""
         ...
 
 
@@ -75,13 +80,15 @@ class StoredJob:
 
 @dataclass(frozen=True)
 class RetrievalQuery:
-    """What Hybrid Retrieval ranks Jobs against: keyword phrases and a query embedding.
+    """What Hybrid Retrieval ranks Jobs against: keyword phrases, a query embedding and Filters.
 
-    A Job matching any phrase is a keyword hit; one matching more phrases ranks higher.
+    A Job matching any phrase is a keyword hit; one matching more phrases ranks higher. Both
+    rankings hold only the Jobs the Filters admit.
     """
 
     keyword_phrases: tuple[str, ...]
     embedding: Embedding
+    filters: RetrievalFilters = field(default_factory=RetrievalFilters)
 
 
 def job_text_sha256(job: Job) -> str:

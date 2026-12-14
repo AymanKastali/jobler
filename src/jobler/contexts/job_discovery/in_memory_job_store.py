@@ -64,6 +64,10 @@ class InMemoryJobStore:
         ]
         return tuple(sorted(live_jobs, key=_most_recently_posted_first))
 
+    async def find_jobs(self, job_ids: Sequence[int]) -> tuple[StoredJob, ...]:
+        stored_by_id = {stored.id: stored for stored in self._stored_jobs.values()}
+        return tuple(stored_by_id[job_id] for job_id in job_ids if job_id in stored_by_id)
+
     async def delete_expired(self, now: datetime, unseen_for: timedelta) -> int:
         listings_to_delete = [
             listing
@@ -93,9 +97,12 @@ class InMemoryJobStore:
     async def retrieve(
         self, query: RetrievalQuery, now: datetime, limit: int
     ) -> tuple[StoredJob, ...]:
-        live_jobs = sorted(self._live_jobs(now), key=_by_id)
-        keyword_ranking = _keyword_ranking(live_jobs, query.keyword_phrases)
-        vector_ranking = self._vector_ranking(live_jobs, query.embedding)
+        admitted_jobs = [
+            stored for stored in self._live_jobs(now) if query.filters.admits(stored.job)
+        ]
+        admitted_jobs.sort(key=_by_id)
+        keyword_ranking = _keyword_ranking(admitted_jobs, query.keyword_phrases)
+        vector_ranking = self._vector_ranking(admitted_jobs, query.embedding)
         fused_ranking = _fused(keyword_ranking, vector_ranking)
         return tuple(fused_ranking[:limit])
 

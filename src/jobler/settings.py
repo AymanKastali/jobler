@@ -43,3 +43,12 @@ class Settings(BaseSettings):
     # How many Jobs the Judge scores; a slower machine judges fewer. At most the 200 Jobs retrieval
     # hands to the Rerank (RERANK_CANDIDATES, in the ranking workflow above this layer).
     shortlist_size: int = Field(default=40, ge=1, le=200)
+
+    # How many queries one Search attempt sends each Source.
+    max_queries_per_attempt: int = Field(default=5, ge=1, le=20)
+
+    # Broadening: a Match scoring at least strong_match_score is a Strong Match, and a Search
+    # broadens until it has enough_strong_matches of them or has made max_search_attempts.
+    strong_match_score: int = Field(default=60, ge=0, le=100)
+    enough_strong_matches: int = Field(default=10, ge=1)
+    max_search_attempts: int = Field(default=3, ge=1, le=5)

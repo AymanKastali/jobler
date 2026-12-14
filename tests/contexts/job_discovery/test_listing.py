@@ -3,10 +3,11 @@
 from collections.abc import Callable
 from dataclasses import FrozenInstanceError
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
 
 import pytest
 
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Salary, Workplace
 
 
 def test_listings_with_the_same_source_and_job_id_are_equal(
@@ -84,3 +85,28 @@ def test_has_expired_by(
     make_listing: Callable[..., Listing], expires_at: datetime | None, *, has_expired: bool
 ) -> None:
     assert make_listing(expires_at=expires_at).has_expired_by(NOW) is has_expired
+
+
+def test_a_salary_needs_an_amount() -> None:
+    with pytest.raises(ValueError, match="amount"):
+        Salary(minimum=None, maximum=None, currency="USD", is_yearly=True)
+
+
+@pytest.mark.parametrize("currency", ["usd", "US", "USDT"])
+def test_a_salary_currency_is_three_upper_case_letters(currency: str) -> None:
+    with pytest.raises(ValueError, match="currency"):
+        Salary(minimum=Decimal(50000), maximum=None, currency=currency, is_yearly=True)
+
+
+def test_countries_and_salary_do_not_change_a_listings_identity(
+    make_listing: Callable[..., Listing],
+) -> None:
+    unrestricted = make_listing()
+    restricted_and_paid = make_listing(
+        countries=("DE",),
+        is_restricted_to_unknown_countries=True,
+        workplace=Workplace.HYBRID,
+        salary=Salary(minimum=Decimal(50000), maximum=None, currency="EUR", is_yearly=True),
+    )
+
+    assert unrestricted == restricted_and_paid

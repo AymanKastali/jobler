@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from html.parser import HTMLParser
 
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Salary, Workplace
 
 
 @dataclass(frozen=True)
@@ -52,8 +52,29 @@ class Job:
         return format_job_text(self, self.description_text)
 
     @property
+    def keyword_text(self) -> str:
+        """The plain text the keyword Filters search: no markup, and no labels of its own."""
+        return f"{self.title} {self.company} {self.location} {self.description_text}"
+
+    @property
     def posted_at(self) -> datetime:
         return self._first_listing.posted_at
+
+    @property
+    def countries(self) -> tuple[str, ...]:
+        return self._first_listing.countries
+
+    @property
+    def is_restricted_to_unknown_countries(self) -> bool:
+        return self._first_listing.is_restricted_to_unknown_countries
+
+    @property
+    def workplace(self) -> Workplace:
+        return self._first_listing.workplace
+
+    @property
+    def salary(self) -> Salary | None:
+        return self._first_listing.salary
 
     def has_expired_by(self, now: datetime) -> bool:
         """Whether every Listing has expired by now: one live Listing keeps the opening open."""

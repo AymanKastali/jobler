@@ -24,6 +24,7 @@ dependencies = [
     "langgraph-checkpoint-postgres>=3.3.0",
     "pgvector>=0.5.1",
     "psycopg[binary,pool]>=3.3.10",
+    "pycountry>=26.2.16",
     "pydantic-settings>=2.16.4",
     "sentence-transformers>=6.3.0",
     "sqlalchemy[asyncio]>=2.1.10",
@@ -135,6 +136,7 @@ branch = true
 # Only the postgres tests reach these, and the 80% gate is measured without them (milestone 1 spec).
 omit = [
     "src/jobler/contexts/job_discovery/postgres_job_store.py",
+    "src/jobler/contexts/job_discovery/postgres_search_store.py",
     "src/jobler/infrastructure/database.py",
     "src/jobler/infrastructure/postgres_llm_cache.py",
     "src/jobler/contexts/candidate/postgres_profile_store.py",
@@ -178,7 +180,7 @@ allowed_importers = [
 ]
 
 # The database lives behind the Job Store Protocol, so SQL stays in the store and its engine.
-# psycopg is not listed: no module imports it, SQLAlchemy loads it from the URL's driver name.
+# psycopg has its own contract below.
 [[tool.importlinter.contracts]]
 name = "Only the database modules import SQLModel and SQLAlchemy"
 type = "protected"
@@ -186,6 +188,7 @@ protected_modules = ["sqlmodel", "sqlalchemy"]
 allowed_importers = [
     "jobler.infrastructure.database",
     "jobler.contexts.job_discovery.postgres_job_store",
+    "jobler.contexts.job_discovery.postgres_search_store",
     "jobler.contexts.candidate.postgres_profile_store",
     "jobler.infrastructure.postgres_llm_cache",
 ]
@@ -240,3 +243,26 @@ name = "Only settings imports pydantic-settings"
 type = "protected"
 protected_modules = ["pydantic_settings"]
 allowed_importers = ["jobler.settings"]
+
+# Country names become ISO codes in one place, so no Source Adapter depends on the table's library.
+[[tool.importlinter.contracts]]
+name = "Only the country codes module imports pycountry"
+type = "protected"
+protected_modules = ["pycountry"]
+allowed_importers = ["jobler.contexts.job_discovery.country_codes"]
+
+# The search graph runs on LangGraph through one wrapper, so the workflow's nodes stay plain async
+# functions over domain types. The name covers langgraph.checkpoint.postgres too.
+[[tool.importlinter.contracts]]
+name = "Only the LangGraph runner imports LangGraph"
+type = "protected"
+protected_modules = ["langgraph"]
+allowed_importers = ["jobler.infrastructure.langgraph_runner"]
+
+# SQLAlchemy loads psycopg from the URL's driver name; only the store-error tuple names its errors,
+# and the LangGraph runner hands its checkpointer a psycopg connection pool.
+[[tool.importlinter.contracts]]
+name = "Only the database module and the LangGraph runner import psycopg"
+type = "protected"
+protected_modules = ["psycopg", "psycopg_pool"]
+allowed_importers = ["jobler.infrastructure.database", "jobler.infrastructure.langgraph_runner"]
