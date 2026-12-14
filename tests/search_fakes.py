@@ -28,6 +28,22 @@ from jobler.workflows.ranking import RankingServices
 from jobler.workflows.search_graph import SearchLimits, SearchServices
 
 NOW = datetime(2026, 12, 14, 10, tzinfo=UTC)
+
+
+async def create_running_search(
+    search_store: SearchStore,
+    filters: Filters,
+    *,
+    remote_excluded_by_profile: bool,
+    started_at: datetime,
+) -> int:
+    """A new running Search with its run lock free, as a runner that stopped would leave it."""
+    async with search_store.create_holding_run_lock(
+        filters, remote_excluded_by_profile=remote_excluded_by_profile, started_at=started_at
+    ) as search_id:
+        return search_id
+
+
 # A sentence that appears only in the Profile, so a test can show it never leaves the core.
 PROFILE_SENTINEL = "Synthetic-summary-sentinel-7c1f"
 PROFILE = Profile(title="Backend Engineer", skills=("Python",), summary=PROFILE_SENTINEL)

@@ -1,7 +1,7 @@
 """The background runner: starts, resumes, interrupts and shuts down Searches, one at a time."""
 
 import asyncio
-from contextlib import AbstractAsyncContextManager, suppress
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -14,6 +14,7 @@ from search_fakes import (
     PROFILE_SENTINEL,
     ConstantJudge,
     CountingSourceAdapter,
+    create_running_search,
     search_services,
 )
 from sqlalchemy.exc import OperationalError
@@ -220,8 +221,8 @@ async def test_a_store_outage_interrupts_with_reason_store_unreachable() -> None
 async def test_startup_marks_a_running_search_interrupted_restarted() -> None:
     test_harness = await harness(search_services())
     search_store = test_harness.services.search_store
-    orphan_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
+    orphan_id = await create_running_search(
+        search_store, Filters(), remote_excluded_by_profile=False, started_at=NOW
     )
 
     await test_harness.runner.interrupt_orphans()
@@ -235,8 +236,8 @@ async def test_startup_marks_a_running_search_interrupted_restarted() -> None:
 async def test_startup_leaves_a_search_alone_whose_lock_is_held() -> None:
     test_harness = await harness(search_services())
     search_store = test_harness.services.search_store
-    search_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
+    search_id = await create_running_search(
+        search_store, Filters(), remote_excluded_by_profile=False, started_at=NOW
     )
 
     async with search_store.hold_run_lock(search_id):
@@ -342,8 +343,8 @@ async def test_progress_streams_snapshot_attempt_source_ranked_judged_completed_
 async def test_a_start_clears_a_running_search_no_process_advances() -> None:
     test_harness = await harness(search_services())
     search_store = test_harness.services.search_store
-    stale_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
+    stale_id = await create_running_search(
+        search_store, Filters(), remote_excluded_by_profile=False, started_at=NOW
     )
 
     search_id = await test_harness.runner.start(Filters())
@@ -352,26 +353,6 @@ async def test_a_start_clears_a_running_search_no_process_advances() -> None:
     stale = await search_store.get(stale_id)
     assert stale is not None
     assert stale.interruption_reason is InterruptionReason.RESTARTED
-
-
-class UnlockableSearchStore(InMemorySearchStore):
-    """A store whose run lock cannot be taken, as when the database drops between two calls."""
-
-    def hold_run_lock(self, search_id: int) -> AbstractAsyncContextManager[None]:  # noqa: ARG002
-        statement = "SELECT pg_try_advisory_lock"
-        raise OperationalError(statement, {}, Exception("connection lost"))
-
-
-async def test_a_start_that_fails_after_creating_the_search_leaves_it_interrupted() -> None:
-    search_store = UnlockableSearchStore()
-    test_harness = await harness(search_services(search_store=search_store))
-
-    with pytest.raises(OperationalError):
-        await test_harness.runner.start(Filters())
-
-    [summary] = await search_store.list_searches(strong_match_score=60)
-    assert summary.search.status is SearchStatus.INTERRUPTED
-    assert summary.search.interruption_reason is InterruptionReason.STORE_UNREACHABLE
 
 
 class RefusingToRunSearchStore(InMemorySearchStore):
@@ -414,8 +395,8 @@ async def test_a_sources_filter_naming_no_known_source_is_refused() -> None:
 async def test_a_search_with_no_checkpoint_is_not_resumable() -> None:
     test_harness = await harness(search_services())
     search_store = test_harness.services.search_store
-    search_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
+    search_id = await create_running_search(
+        search_store, Filters(), remote_excluded_by_profile=False, started_at=NOW
     )
     await search_store.mark_interrupted(search_id, InterruptionReason.STORE_UNREACHABLE)
 

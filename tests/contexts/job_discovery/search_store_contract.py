@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from ranking_fakes import match_scoring
+from search_fakes import create_running_search
 
 from jobler.contexts.job_discovery.filters import Filters
 from jobler.contexts.job_discovery.job_store import JobStore
@@ -44,8 +45,8 @@ async def job_ids(job_store: JobStore, make_listing: MakeListing, count: int) ->
 
 
 async def completed_search(search_store: SearchStore, started_at: datetime) -> int:
-    search_id = await search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=started_at
+    search_id = await create_running_search(
+        search_store, Filters(), remote_excluded_by_profile=False, started_at=started_at
     )
     await search_store.mark_completed(search_id, started_at + timedelta(minutes=5))
     return search_id
@@ -57,8 +58,8 @@ class SearchStoreContract:
     async def test_a_new_search_is_running_with_its_filters_and_start_time(
         self, search_store: SearchStore
     ) -> None:
-        search_id = await search_store.create(
-            FILTERS, remote_excluded_by_profile=True, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, FILTERS, remote_excluded_by_profile=True, started_at=STARTED_AT
         )
 
         search = await search_store.get(search_id)
@@ -78,13 +79,13 @@ class SearchStoreContract:
     async def test_a_second_running_search_is_refused_with_the_running_id(
         self, search_store: SearchStore
     ) -> None:
-        running_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        running_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         with pytest.raises(SearchAlreadyRunning) as refusal:
-            await search_store.create(
-                Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+            await create_running_search(
+                search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
             )
 
         assert refusal.value.running_search_id == running_id
@@ -92,8 +93,8 @@ class SearchStoreContract:
     async def test_recording_an_attempt_twice_keeps_one_entry(
         self, search_store: SearchStore
     ) -> None:
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
         broader = ATTEMPT.model_copy(update={"used_fallback_plan": True})
 
@@ -110,8 +111,8 @@ class SearchStoreContract:
         )
 
     async def test_failed_sources_are_kept_per_attempt(self, search_store: SearchStore) -> None:
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
         await search_store.record_attempt(search_id, 1, ATTEMPT)
         await search_store.record_attempt(search_id, 2, ATTEMPT)
@@ -124,8 +125,8 @@ class SearchStoreContract:
         assert [attempt.failed_sources for attempt in search.attempts] == [(), ("broken",)]
 
     async def test_the_shortlist_is_kept_in_order(self, search_store: SearchStore) -> None:
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         await search_store.record_shortlist(search_id, [3, 1, 2])
@@ -138,8 +139,8 @@ class SearchStoreContract:
         self, search_store: SearchStore, job_store: JobStore, make_listing: MakeListing
     ) -> None:
         first, second, third = await job_ids(job_store, make_listing, 3)
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         await search_store.save_match(search_id, first, match_scoring(40), 1)
@@ -158,8 +159,8 @@ class SearchStoreContract:
         self, search_store: SearchStore, job_store: JobStore, make_listing: MakeListing
     ) -> None:
         first, second = await job_ids(job_store, make_listing, 2)
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
         await search_store.save_match(search_id, first, match_scoring(70), 1)
         await search_store.save_match(search_id, second, match_scoring(70), 2)
@@ -176,8 +177,11 @@ class SearchStoreContract:
     ) -> None:
         strong, weak = await job_ids(job_store, make_listing, 2)
         older = await completed_search(search_store, STARTED_AT)
-        newer = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT + timedelta(hours=1)
+        newer = await create_running_search(
+            search_store,
+            Filters(),
+            remote_excluded_by_profile=False,
+            started_at=STARTED_AT + timedelta(hours=1),
         )
         await search_store.save_match(newer, strong, match_scoring(60), 1)
         await search_store.save_match(newer, weak, match_scoring(59), 2)
@@ -193,12 +197,18 @@ class SearchStoreContract:
         self, search_store: SearchStore
     ) -> None:
         await completed_search(search_store, STARTED_AT)
-        interrupted = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT + timedelta(hours=1)
+        interrupted = await create_running_search(
+            search_store,
+            Filters(),
+            remote_excluded_by_profile=False,
+            started_at=STARTED_AT + timedelta(hours=1),
         )
         await search_store.mark_interrupted(interrupted, InterruptionReason.RESTARTED)
-        current = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT + timedelta(hours=2)
+        current = await create_running_search(
+            search_store,
+            Filters(),
+            remote_excluded_by_profile=False,
+            started_at=STARTED_AT + timedelta(hours=2),
         )
 
         assert await search_store.previous_completed_finished_at(current) == STARTED_AT + timedelta(
@@ -208,8 +218,8 @@ class SearchStoreContract:
     async def test_the_first_search_has_no_previous_completed_one(
         self, search_store: SearchStore
     ) -> None:
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         assert await search_store.previous_completed_finished_at(search_id) is None
@@ -217,12 +227,12 @@ class SearchStoreContract:
     async def test_marking_a_second_search_running_is_refused(
         self, search_store: SearchStore
     ) -> None:
-        interrupted_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        interrupted_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
         await search_store.mark_interrupted(interrupted_id, InterruptionReason.RESTARTED)
-        running_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        running_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         with pytest.raises(SearchAlreadyRunning) as refusal:
@@ -234,8 +244,8 @@ class SearchStoreContract:
         self, search_store: SearchStore
     ) -> None:
         finished_at = STARTED_AT + timedelta(minutes=5)
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         await search_store.mark_interrupted(search_id, InterruptionReason.MODEL_UNREACHABLE)
@@ -257,11 +267,24 @@ class SearchStoreContract:
     async def test_the_run_lock_refuses_a_second_holder_and_frees_on_exit(
         self, search_store: SearchStore
     ) -> None:
-        search_id = await search_store.create(
-            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        search_id = await create_running_search(
+            search_store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
         )
 
         async with search_store.hold_run_lock(search_id):
+            with pytest.raises(SearchLocked):
+                async with search_store.hold_run_lock(search_id):
+                    pass
+        async with search_store.hold_run_lock(search_id):
+            pass
+
+    async def test_a_search_is_created_holding_its_run_lock_until_the_context_exits(
+        self, search_store: SearchStore
+    ) -> None:
+        async with search_store.create_holding_run_lock(
+            Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+        ) as search_id:
+            assert await search_store.running_search_id() == search_id
             with pytest.raises(SearchLocked):
                 async with search_store.hold_run_lock(search_id):
                     pass

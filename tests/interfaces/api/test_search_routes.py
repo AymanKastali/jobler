@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from ranking_fakes import match_scoring
+from search_fakes import create_running_search
 
 from jobler.contexts.job_discovery.filters import Filters, MinimumSalary
 from jobler.contexts.job_discovery.in_memory_job_store import InMemoryJobStore
@@ -130,8 +131,8 @@ def create_search(
     test_api: Api, filters: Filters = NO_FILTERS, started_at: datetime = STARTED_AT
 ) -> int:
     return asyncio.run(
-        test_api.search_store.create(
-            filters, remote_excluded_by_profile=False, started_at=started_at
+        create_running_search(
+            test_api.search_store, filters, remote_excluded_by_profile=False, started_at=started_at
         )
     )
 
@@ -229,8 +230,11 @@ def test_get_search_carries_is_new_salary_unverified_and_remote_excluded_by_prof
     test_api = api()
     floor = MinimumSalary(amount=Decimal(50000), currency="EUR")
     search_id = asyncio.run(
-        test_api.search_store.create(
-            Filters(min_salary=floor), remote_excluded_by_profile=True, started_at=STARTED_AT
+        create_running_search(
+            test_api.search_store,
+            Filters(min_salary=floor),
+            remote_excluded_by_profile=True,
+            started_at=STARTED_AT,
         )
     )
     attempt = SearchAttempt(

@@ -126,25 +126,27 @@ class BackgroundSearchRunner:
         """Start a Search; the Profile is loaded first, so no Search starts without one.
 
         The store refuses a second running Search. A Search left running by a process that died
-        is marked interrupted first, so it never blocks a new one.
+        is marked interrupted first, so it never blocks a new one. The new Search is created with
+        its run lock already held, so another runner's orphan sweep never takes it for one.
         """
         self._refuse_unknown_sources(filters)
         profile = await self._saved_profile()
         await self.interrupt_orphans()
         is_remote_excluded = remote_excluded_by_profile(filters, profile.location_preferences)
         started_at = self._services.clock()
-        search_id = await self._services.search_store.create(
+        search_store = self._services.search_store
+        new_search_holding_run_lock = search_store.create_holding_run_lock(
             filters, remote_excluded_by_profile=is_remote_excluded, started_at=started_at
         )
+        run_lock = AsyncExitStack()
+        search_id = await run_lock.enter_async_context(new_search_holding_run_lock)
         try:
-            run_lock = await self._take_run_lock(search_id)
-        except Exception as error:
-            # Nothing will advance the Search, so it must not stay running.
-            await self._mark_interrupted(search_id, interruption_reason_for(error))
+            initial_state = SearchState(search_id=search_id, profile=profile, filters=filters)
+            thread_id = checkpoint_thread_id(search_id, started_at)
+            events = self._workflow_runner.run(thread_id, initial_state)
+        except BaseException:
+            await run_lock.aclose()
             raise
-        initial_state = SearchState(search_id=search_id, profile=profile, filters=filters)
-        thread_id = checkpoint_thread_id(search_id, started_at)
-        events = self._workflow_runner.run(thread_id, initial_state)
         self._spawn(search_id, events, run_lock)
         return search_id
 

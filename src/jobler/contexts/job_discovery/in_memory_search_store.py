@@ -1,7 +1,7 @@
 """The in-memory Search Store, for tests: Searches in dicts, with IDs counted from 1."""
 
 from collections.abc import AsyncGenerator, Sequence
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 from itertools import count
@@ -32,7 +32,17 @@ class InMemorySearchStore:
         self._next_ids = count(start=1)
         self._locked_search_ids: set[int] = set()
 
-    async def create(
+    @asynccontextmanager
+    async def create_holding_run_lock(
+        self, filters: Filters, *, remote_excluded_by_profile: bool, started_at: datetime
+    ) -> AsyncGenerator[int]:
+        search_id = await self._create(
+            filters, remote_excluded_by_profile=remote_excluded_by_profile, started_at=started_at
+        )
+        async with self.hold_run_lock(search_id):
+            yield search_id
+
+    async def _create(
         self, filters: Filters, *, remote_excluded_by_profile: bool, started_at: datetime
     ) -> int:
         await self._refuse_while_another_runs()
@@ -160,11 +170,8 @@ class InMemorySearchStore:
         ]
         return max(earlier_finishes, default=None)
 
-    def hold_run_lock(self, search_id: int) -> AbstractAsyncContextManager[None]:
-        return self._run_lock(search_id)
-
     @asynccontextmanager
-    async def _run_lock(self, search_id: int) -> AsyncGenerator[None]:
+    async def hold_run_lock(self, search_id: int) -> AsyncGenerator[None]:
         if search_id in self._locked_search_ids:
             message = f"Search {search_id} is being advanced by another runner"
             raise SearchLocked(message)
