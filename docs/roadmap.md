@@ -30,7 +30,7 @@ The Candidate uploads a PDF or DOCX CV. Docling reads it, the local Qwen extract
 
 | Status | Spec | Plan | PR |
 |---|---|---|---|
-| building | [milestone 2](superpowers/specs/2026-12-14-milestone-2-profile-from-the-original-cv-design.md) | [milestone 2](superpowers/plans/2026-12-14-milestone-2-profile-from-the-original-cv.md) | |
+| done | [milestone 2](superpowers/specs/2026-12-14-milestone-2-profile-from-the-original-cv-design.md) | [milestone 2](superpowers/plans/2026-12-14-milestone-2-profile-from-the-original-cv.md) | [#8](https://github.com/AymanKastali/jobler/pull/8) |
 
 ## Later milestones
 
