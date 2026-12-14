@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-14T06:23:16.582Z",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+    "sha256": "40afb1c0d775c445c8fb3542fb266332b8f942007946b73f77b4def23d87b0e7",
+    "bytes": 13150
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/system-architecture.html",
+    "sha256": "307c473702cbc17554d8ad801b33324e15e14d46397bbad520f52ef3a614bd09",
+    "bytes": 898321
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/system-architecture.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "e8c0bd1a-8e1d-4662-87c4-4baceb36e170",
+        "stage": "render",
+        "type": "architecture",
+        "input": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+        "output": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/system-architecture.html",
+        "error": "architecture schema validation failed:\n  /cards/4/dot must be equal to one of the allowed values {\"allowedValues\":[\"cyan\",\"emerald\",\"violet\",\"amber\",\"rose\",\"orange\",\"slate\"]}",
+        "diagnostics": [
+          {
+            "code": "schema/enum",
+            "severity": "error",
+            "message": "/cards/4/dot must be equal to one of the allowed values",
+            "subject": {
+              "diagramType": "architecture",
+              "path": "/cards/4/dot"
+            },
+            "evidence": {
+              "keyword": "enum",
+              "allowedValues": [
+                "cyan",
+                "emerald",
+                "violet",
+                "amber",
+                "rose",
+                "orange",
+                "slate"
+              ]
+            },
+            "supportedFixes": [
+              "choose one of the allowed values"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "schema/enum",
+      "severity": "error",
+      "message": "/cards/4/dot must be equal to one of the allowed values",
+      "subject": {
+        "diagramType": "architecture",
+        "path": "/cards/4/dot"
+      },
+      "evidence": {
+        "keyword": "enum",
+        "allowedValues": [
+          "cyan",
+          "emerald",
+          "violet",
+          "amber",
+          "rose",
+          "orange",
+          "slate"
+        ]
+      },
+      "supportedFixes": [
+        "choose one of the allowed values"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-stack-1/system-architecture.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-stack-1/system-architecture.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-14T06:23:16.769Z",
+  "durationMs": 187,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}

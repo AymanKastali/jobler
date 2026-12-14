@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "55e3866f-5466-4323-9381-3a6ca182201f",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/home/qas/Documents/me/jobler/.archify/lifecycle-application-status-20261214/candidate.json",
+  "output": "/home/qas/Documents/me/jobler/.archify/lifecycle-application-status-20261214/application-lifecycle.html",
+  "specification": {
+    "sha256": "a7a3f0c3f488d2ba51421d89194e911e928dfce1ec5e3482f3425cda91e9e53c",
+    "bytes": 3509
+  },
+  "artifact": {
+    "sha256": "ecade06095e66c27f5d68f0ef8e0483c6804c36bd40b681f3cf1d839ea016098",
+    "bytes": 846250
+  }
+}

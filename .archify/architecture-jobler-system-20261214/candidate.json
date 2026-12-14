@@ -1,0 +1,833 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Jobler system architecture",
+    "output": ".archify/architecture-jobler-system-20261214/system-architecture.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Thin interface"
+        },
+        "backend": {
+          "label": "Core module"
+        },
+        "security": {
+          "label": "Guardrail"
+        },
+        "database": {
+          "label": "Storage"
+        },
+        "cloud": {
+          "label": "Model server or tracing service"
+        },
+        "external": {
+          "label": "Person, assistant or Source"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "ai-assistant",
+      "type": "external",
+      "label": "AI assistant",
+      "sublabel": "Claude or others",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "candidate",
+      "type": "external",
+      "icon": "person",
+      "label": "Candidate",
+      "sublabel": "one per installation",
+      "pos": [
+        560,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "cli",
+      "type": "frontend",
+      "label": "CLI",
+      "sublabel": "jobler …, runs on the host",
+      "pos": [
+        900,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "mcp-server",
+      "type": "frontend",
+      "label": "MCP server",
+      "sublabel": "FastMCP tools",
+      "pos": [
+        40,
+        150
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "fastapi",
+      "type": "frontend",
+      "label": "FastAPI backend",
+      "sublabel": "REST + SSE streams",
+      "pos": [
+        280,
+        150
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "streamlit-app",
+      "type": "frontend",
+      "label": "Streamlit app",
+      "sublabel": "main UI, HTTP client",
+      "pos": [
+        560,
+        150
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "core-functions",
+      "type": "backend",
+      "label": "Core functions",
+      "sublabel": "UI-free Python package, no business logic in interfaces",
+      "pos": [
+        40,
+        265
+      ],
+      "size": [
+        1250,
+        64
+      ]
+    },
+    {
+      "id": "applications",
+      "type": "backend",
+      "label": "Applications",
+      "sublabel": "Application Status history",
+      "tag": "Application Tracking",
+      "pos": [
+        40,
+        380
+      ],
+      "size": [
+        160,
+        76
+      ]
+    },
+    {
+      "id": "tailoring-graph",
+      "type": "backend",
+      "label": "Tailoring graph",
+      "sublabel": "LangGraph: draft, Claims",
+      "tag": "CV Studio",
+      "pos": [
+        250,
+        380
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "grounding-check",
+      "type": "security",
+      "label": "Grounding Check",
+      "sublabel": "verdict per Claim, revise ≤ 2",
+      "tag": "CV Studio",
+      "pos": [
+        250,
+        495
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "candidate-review",
+      "type": "backend",
+      "label": "Candidate review",
+      "sublabel": "interrupt, resume from checkpoint",
+      "tag": "CV Studio",
+      "pos": [
+        250,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "pdf-export",
+      "type": "backend",
+      "label": "PDF export",
+      "sublabel": "Typst, ATS-readable",
+      "tag": "CV Studio",
+      "pos": [
+        250,
+        725
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "cv-parsing",
+      "type": "backend",
+      "label": "CV parsing",
+      "sublabel": "Docling, PDF and DOCX",
+      "tag": "Candidate",
+      "pos": [
+        550,
+        380
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "profile",
+      "type": "backend",
+      "label": "Profile",
+      "sublabel": "skills, Location Preferences",
+      "tag": "Candidate",
+      "pos": [
+        550,
+        495
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "injection-scan",
+      "type": "security",
+      "label": "Injection Scan",
+      "sublabel": "DeBERTa classifier, CPU",
+      "tag": "Guardrail",
+      "pos": [
+        830,
+        380
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "hybrid-retrieval",
+      "type": "backend",
+      "label": "Hybrid Retrieval",
+      "sublabel": "pgvector + full-text, RRF",
+      "tag": "Matching · core",
+      "pos": [
+        830,
+        495
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "rerank",
+      "type": "backend",
+      "label": "Rerank",
+      "sublabel": "bge-reranker-v2-m3, CPU",
+      "tag": "Matching · core",
+      "pos": [
+        830,
+        610
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "judge",
+      "type": "backend",
+      "label": "Judge",
+      "sublabel": "Match Score + Match Reasons",
+      "tag": "Matching · core",
+      "pos": [
+        830,
+        725
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "search-graph",
+      "type": "backend",
+      "label": "Search graph",
+      "sublabel": "LangGraph, Query Plan",
+      "tag": "Job Discovery",
+      "pos": [
+        1080,
+        380
+      ],
+      "size": [
+        160,
+        76
+      ]
+    },
+    {
+      "id": "source-adapters",
+      "type": "backend",
+      "label": "Source Adapters",
+      "sublabel": "anti-corruption layer",
+      "tag": "Job Discovery",
+      "pos": [
+        1130,
+        510
+      ],
+      "size": [
+        160,
+        170
+      ]
+    },
+    {
+      "id": "llm-access",
+      "type": "backend",
+      "label": "LLM access",
+      "sublabel": "LangChain init_chat_model + with_structured_output, typed results",
+      "pos": [
+        250,
+        840
+      ],
+      "size": [
+        750,
+        64
+      ]
+    },
+    {
+      "id": "adzuna",
+      "type": "external",
+      "label": "Adzuna",
+      "sublabel": "app key, ~19 countries",
+      "pos": [
+        1500,
+        383
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "company-boards",
+      "type": "external",
+      "label": "Company Boards",
+      "sublabel": "Greenhouse, Lever, Ashby",
+      "pos": [
+        1500,
+        473
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "remote-sources",
+      "type": "external",
+      "label": "Remote job APIs",
+      "sublabel": "Himalayas, Remotive, RemoteOK",
+      "pos": [
+        1500,
+        563
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "wwr",
+      "type": "external",
+      "label": "We Work Remotely",
+      "sublabel": "RSS feed",
+      "pos": [
+        1500,
+        653
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "jooble",
+      "type": "external",
+      "label": "Jooble",
+      "sublabel": "snippets, Low-detail Jobs",
+      "pos": [
+        1500,
+        743
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "pgvector HNSW, full-text, checkpoints",
+      "tag": "LLM cache",
+      "pos": [
+        40,
+        955
+      ],
+      "size": [
+        230,
+        76
+      ]
+    },
+    {
+      "id": "langfuse",
+      "type": "cloud",
+      "label": "Langfuse",
+      "sublabel": "self-hosted traces, PII masked",
+      "pos": [
+        560,
+        955
+      ],
+      "size": [
+        200,
+        76
+      ]
+    },
+    {
+      "id": "vllm",
+      "type": "cloud",
+      "label": "vLLM",
+      "sublabel": "optional Compose profile",
+      "pos": [
+        820,
+        955
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "ollama",
+      "type": "cloud",
+      "label": "Ollama",
+      "sublabel": "qwen3.5:9b + qwen3-embedding:0.6b",
+      "pos": [
+        1380,
+        955
+      ],
+      "size": [
+        210,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Docker Compose (localhost ports)",
+      "wraps": [
+        "mcp-server",
+        "fastapi",
+        "streamlit-app",
+        "core-functions",
+        "applications",
+        "tailoring-graph",
+        "grounding-check",
+        "candidate-review",
+        "pdf-export",
+        "cv-parsing",
+        "profile",
+        "injection-scan",
+        "hybrid-retrieval",
+        "rerank",
+        "judge",
+        "search-graph",
+        "source-adapters",
+        "llm-access",
+        "postgres",
+        "langfuse",
+        "vllm"
+      ],
+      "pad": 20
+    },
+    {
+      "kind": "security-group",
+      "label": "API process",
+      "wraps": [
+        "mcp-server",
+        "fastapi"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "security-group",
+      "label": "Core package (UI-free)",
+      "wraps": [
+        "core-functions",
+        "applications",
+        "tailoring-graph",
+        "grounding-check",
+        "candidate-review",
+        "pdf-export",
+        "cv-parsing",
+        "profile",
+        "injection-scan",
+        "hybrid-retrieval",
+        "rerank",
+        "judge",
+        "search-graph",
+        "source-adapters",
+        "llm-access"
+      ],
+      "pad": 14
+    },
+    {
+      "kind": "region",
+      "label": "Host GPU",
+      "wraps": [
+        "ollama"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Internet — legal Sources",
+      "wraps": [
+        "adzuna",
+        "company-boards",
+        "remote-sources",
+        "wwr",
+        "jooble"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "candidate-uses-ui",
+      "from": "candidate",
+      "to": "streamlit-app",
+      "label": "main UI",
+      "variant": "emphasis"
+    },
+    {
+      "id": "candidate-uses-cli",
+      "from": "candidate",
+      "to": "cli",
+      "label": "jobler search …"
+    },
+    {
+      "id": "assistant-calls-mcp",
+      "from": "ai-assistant",
+      "to": "mcp-server",
+      "label": "MCP tool calls"
+    },
+    {
+      "id": "ui-calls-api",
+      "from": "streamlit-app",
+      "to": "fastapi",
+      "label": "HTTP + SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-calls-core",
+      "from": "fastapi",
+      "to": "core-functions",
+      "label": "same core functions",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mcp-calls-core",
+      "from": "mcp-server",
+      "to": "core-functions",
+      "label": "search_jobs, tailor_cv"
+    },
+    {
+      "id": "cli-calls-core",
+      "from": "cli",
+      "to": "core-functions",
+      "label": "imports core directly"
+    },
+    {
+      "id": "core-tracks-application",
+      "from": "core-functions",
+      "to": "applications",
+      "label": "save, set status"
+    },
+    {
+      "id": "core-tailors-cv",
+      "from": "core-functions",
+      "to": "tailoring-graph",
+      "label": "tailor for a Job"
+    },
+    {
+      "id": "core-uploads-cv",
+      "from": "core-functions",
+      "to": "cv-parsing",
+      "label": "upload Original CV"
+    },
+    {
+      "id": "core-starts-search",
+      "from": "core-functions",
+      "to": "search-graph",
+      "label": "Search now",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cv-to-profile",
+      "from": "cv-parsing",
+      "to": "profile",
+      "label": "extract typed Profile"
+    },
+    {
+      "id": "tailoring-to-grounding",
+      "from": "tailoring-graph",
+      "to": "grounding-check",
+      "label": "split into Claims"
+    },
+    {
+      "id": "grounding-to-review",
+      "from": "grounding-check",
+      "to": "candidate-review",
+      "label": "Unsupported Claims left"
+    },
+    {
+      "id": "review-to-pdf",
+      "from": "candidate-review",
+      "to": "pdf-export",
+      "label": "accepted or removed",
+      "variant": "security"
+    },
+    {
+      "id": "profile-to-grounding",
+      "from": "profile",
+      "to": "grounding-check",
+      "label": "Profile as truth"
+    },
+    {
+      "id": "profile-to-rerank",
+      "from": "profile",
+      "to": "rerank",
+      "label": "read Profile"
+    },
+    {
+      "id": "search-to-adapters",
+      "from": "search-graph",
+      "to": "source-adapters",
+      "label": "Query Plan per Source"
+    },
+    {
+      "id": "fetch-adzuna",
+      "from": "source-adapters",
+      "to": "adzuna",
+      "label": "fetch Listings (rate-limited)"
+    },
+    {
+      "id": "fetch-company-boards",
+      "from": "source-adapters",
+      "to": "company-boards"
+    },
+    {
+      "id": "fetch-remote-sources",
+      "from": "source-adapters",
+      "to": "remote-sources"
+    },
+    {
+      "id": "fetch-wwr",
+      "from": "source-adapters",
+      "to": "wwr"
+    },
+    {
+      "id": "fetch-jooble",
+      "from": "source-adapters",
+      "to": "jooble"
+    },
+    {
+      "id": "search-to-scan",
+      "from": "search-graph",
+      "to": "injection-scan",
+      "label": "new Jobs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "scan-to-retrieval",
+      "from": "injection-scan",
+      "to": "hybrid-retrieval",
+      "label": "scanned Jobs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "retrieval-to-rerank",
+      "from": "hybrid-retrieval",
+      "to": "rerank",
+      "label": "top 200",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rerank-to-judge",
+      "from": "rerank",
+      "to": "judge",
+      "label": "Shortlist (top 40)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "judge-broadening",
+      "from": "judge",
+      "to": "search-graph",
+      "label": "too few: Broadening",
+      "variant": "dashed"
+    },
+    {
+      "id": "judge-calls-llm",
+      "from": "judge",
+      "to": "llm-access",
+      "label": "typed Match"
+    },
+    {
+      "id": "tailoring-calls-llm",
+      "from": "tailoring-graph",
+      "to": "llm-access",
+      "label": "draft, verdicts",
+      "fromSide": "left",
+      "toSide": "left"
+    },
+    {
+      "id": "applications-stored",
+      "from": "applications",
+      "to": "postgres",
+      "label": "Status Changes"
+    },
+    {
+      "id": "llm-cache",
+      "from": "llm-access",
+      "to": "postgres",
+      "label": "LLM cache"
+    },
+    {
+      "id": "llm-traces",
+      "from": "llm-access",
+      "to": "langfuse",
+      "label": "callback traces",
+      "variant": "dashed"
+    },
+    {
+      "id": "llm-calls-vllm",
+      "from": "llm-access",
+      "to": "vllm",
+      "label": "opt-in",
+      "variant": "dashed"
+    },
+    {
+      "id": "llm-calls-ollama",
+      "from": "llm-access",
+      "to": "ollama",
+      "label": "chat + embeddings (default)"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Thin interfaces",
+      "items": [
+        "Streamlit talks to the FastAPI backend over HTTP + SSE only",
+        "The MCP server (FastMCP) is mounted in the API process",
+        "The CLI imports the core directly on the host",
+        "No business logic lives in an interface"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Search graph (LangGraph)",
+      "items": [
+        "Query Plan from the Profile, then fetch, normalise, Deduplication into Jobs",
+        "Injection Scan: a flagged Job is judged without its description",
+        "Hybrid Retrieval in one SQL query, Rerank top 200, Judge top 40",
+        "Broadening if fewer than 10 Jobs score 60+, at most 3 attempts",
+        "Postgres checkpoint after every node; progress streams as SSE"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Tailoring graph (LangGraph)",
+      "items": [
+        "Draft, extract Claims, Grounding Check, revise at most 2 rounds",
+        "Pauses with interrupt; the Candidate accepts or removes each Unsupported Claim",
+        "Resumes from its Postgres checkpoint, even after a restart",
+        "PDF export is refused while Unsupported Claims remain"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Models and storage",
+      "items": [
+        "Every LLM step (Query Plan, Profile extraction, Judge, Tailoring, Grounding Check) uses LLM access",
+        "Ollama on the host GPU by default; vLLM is a swap by configuration",
+        "CPU, in the API process: bge-reranker-v2-m3 (Qwen3-Reranker-0.6B as eval challenger), injection classifier, Docling",
+        "PostgreSQL: app data, pgvector HNSW, full-text index, LLM cache, LangGraph checkpoints"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Tracing and evals",
+      "items": [
+        "Langfuse is off until its keys are set",
+        "Candidate contact details are masked before a trace leaves the process",
+        "Annotation queue for the owner's Match ratings",
+        "DeepEval and promptfoo red-team tests run in CI"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Source Terms",
+      "items": [
+        "Rate limits respected, raw responses cached about 6 h",
+        "Attribution: visible via [Source] link",
+        "Company Boards downloaded whole, filtered locally",
+        "Jooble Jobs are Low-detail Jobs"
+      ]
+    }
+  ]
+}

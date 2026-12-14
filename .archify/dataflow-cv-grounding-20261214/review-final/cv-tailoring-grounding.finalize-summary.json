@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/candidate.json",
+    "sha256": "75bf108d9e5b55695fb7e25a152ec763f91f9238bd9689f428e235344614af5e",
+    "bytes": 5426
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/cv-tailoring-grounding.html",
+    "sha256": "66ffee0e94c406525099910ee60d0e6a55da6ac2b735904de2ee1a815ca8f0d3",
+    "bytes": 852647
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/review-final/cv-tailoring-grounding.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/review-final/cv-tailoring-grounding.finalize-summary.json",
+    "browserCheckReceipt": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/review-final/cv-tailoring-grounding.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3041,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2,
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "profileToTailor",
+            "from": "profile",
+            "to": "tailor",
+            "label": "Profile",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "originalToCheck",
+            "from": "originalCv",
+            "to": "groundingCheck",
+            "label": "Original CV",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            530,
+            341
+          ]
+        },
+        {
+          "left": {
+            "id": "enhanceToCheck",
+            "from": "enhance",
+            "to": "groundingCheck",
+            "label": "Enhanced CV",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "right": {
+            "id": "tailorToVersions",
+            "from": "tailor",
+            "to": "cvVersions",
+            "label": "Tailored CV",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "point": [
+            637.5,
+            407.5
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "originalToCheck",
+            "from": "originalCv",
+            "to": "groundingCheck",
+            "label": "Original CV",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "bends": 4,
+          "stretch": 1.192,
+          "directCorridorBlockers": [
+            {
+              "id": "tailor",
+              "label": "Tailor",
+              "box": [
+                474,
+                356,
+                112,
+                58
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

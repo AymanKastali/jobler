@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Job and Application lifecycle",
+    "output": ".archify/lifecycle-application-status-20261214/application-lifecycle.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "mainPath": ["found", "saved", "applied", "interviewing", "offer"],
+  "states": [
+    { "id": "found", "type": "start", "label": "Job found", "sublabel": "by a Search", "tag": "untracked" },
+    { "id": "saved", "type": "waiting", "label": "saved", "sublabel": "Application created", "tag": "Application Status" },
+    { "id": "applied", "type": "active", "label": "applied", "sublabel": "awaiting reply", "tag": "Application Status" },
+    { "id": "interviewing", "type": "active", "label": "interviewing", "sublabel": "in process", "tag": "Application Status" },
+    { "id": "offer", "type": "success", "label": "offer", "sublabel": "offer received", "tag": "terminal" },
+    { "id": "rejected", "type": "failure", "label": "rejected", "sublabel": "not selected", "tag": "terminal" },
+    { "id": "withdrawn", "type": "neutral", "label": "withdrawn", "sublabel": "Candidate stepped back", "tag": "terminal" },
+    { "id": "not_interested", "type": "neutral", "label": "Not Interested", "sublabel": "excluded from future Searches", "tag": "dismissed" },
+    { "id": "deleted", "type": "failure", "label": "Deleted", "sublabel": "untracked Job removed", "tag": "terminal" }
+  ],
+  "transitions": [
+    { "id": "found-saved", "from": "found", "to": "saved", "label": "save", "note": "creates the Application", "variant": "emphasis" },
+    { "id": "saved-applied", "from": "saved", "to": "applied", "label": "apply" },
+    { "id": "applied-interviewing", "from": "applied", "to": "interviewing", "label": "interview" },
+    { "id": "interviewing-offer", "from": "interviewing", "to": "offer", "label": "offer" },
+    { "id": "found-not-interested", "from": "found", "to": "not_interested", "label": "dismiss" },
+    { "id": "found-deleted", "from": "found", "to": "deleted", "label": "retention", "note": "Expired at source or after 30 days", "variant": "dashed" },
+    { "id": "applied-rejected", "from": "applied", "to": "rejected", "label": "reject", "variant": "security" },
+    { "id": "interviewing-rejected", "from": "interviewing", "to": "rejected", "label": "reject", "variant": "security" },
+    { "id": "saved-withdrawn", "from": "saved", "to": "withdrawn", "label": "withdraw" },
+    { "id": "applied-withdrawn", "from": "applied", "to": "withdrawn", "label": "withdraw" },
+    { "id": "interviewing-withdrawn", "from": "interviewing", "to": "withdrawn", "label": "withdraw" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Status Change",
+      "items": [
+        "Every move between Application Statuses is one Status Change",
+        "Each Status Change is stored with its date and an optional note"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Retention",
+      "items": [
+        "An untracked Job is deleted once Expired at source or after 30 days, whichever comes first",
+        "A tracked Application's Job is kept as the Candidate's record",
+        "Once its Listing is gone it is shown as Expired at source and never republished"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Endings",
+      "items": [
+        "offer, rejected and withdrawn end an Application",
+        "Deleted ends an untracked Job",
+        "Not Interested Jobs stop appearing in Searches"
+      ]
+    }
+  ]
+}

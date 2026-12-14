@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+    "sha256": "f9c89b10a8ff328ffbe12ca2cd09c53662d45731c9d97b5f6c0d05897df8c250",
+    "bytes": 14195
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+    "sha256": "51895d4d8607b119bbb6aa1bee2c539da26b43cb1709a60ef685d92fb3721485",
+    "bytes": 898352
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-1/system-architecture.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-1/system-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-1/system-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2807,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 10,
+      "routesOverSuggestedBends": 3,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "profile-to-rerank",
+            "from": "profile",
+            "to": "rerank",
+            "label": "read Profile",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "right": {
+            "id": "retrieval-embeds",
+            "from": "hybrid-retrieval",
+            "to": "ollama-embed",
+            "label": "embed new Jobs",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "point": [
+            827,
+            618
+          ]
+        },
+        {
+          "left": {
+            "id": "fetch-adzuna",
+            "from": "source-adapters",
+            "to": "adzuna",
+            "label": "fetch Listings (rate-limited)",
+            "collectionIndex": 16,
+            "artifactIndex": 17
+          },
+          "right": {
+            "id": "fetch-company-boards",
+            "from": "source-adapters",
+            "to": "company-boards",
+            "label": "",
+            "collectionIndex": 17,
+            "artifactIndex": 18
+          },
+          "point": [
+            1340,
+            558
+          ],
+          "sharedNode": "source-adapters"
+        },
+        {
+          "left": {
+            "id": "fetch-adzuna",
+            "from": "source-adapters",
+            "to": "adzuna",
+            "label": "fetch Listings (rate-limited)",
+            "collectionIndex": 16,
+            "artifactIndex": 17
+          },
+          "right": {
+            "id": "core-traces",
+            "from": "search-loop",
+            "to": "phoenix",
+            "label": "traces (opt-in)",
+            "collectionIndex": 31,
+            "artifactIndex": 32
+          },
+          "point": [
+            1276,
+            637
+          ]
+        },
+        {
+          "left": {
+            "id": "fetch-company-boards",
+            "from": "source-adapters",
+            "to": "company-boards",
+            "label": "",
+            "collectionIndex": 17,
+            "artifactIndex": 18
+          },
+          "right": {
+            "id": "core-traces",
+            "from": "search-loop",
+            "to": "phoenix",
+            "label": "traces (opt-in)",
+            "collectionIndex": 31,
+            "artifactIndex": 32
+          },
+          "point": [
+            1276,
+            558
+          ]
+        },
+        {
+          "left": {
+            "id": "fetch-remote-sources",
+            "from": "source-adapters",
+            "to": "remote-sources",
+            "label": "",
+            "collectionIndex": 18,
+            "artifactIndex": 19
+          },
+          "right": {
+            "id": "core-traces",
+            "from": "search-loop",
+            "to": "phoenix",
+            "label": "traces (opt-in)",
+            "collectionIndex": 31,
+            "artifactIndex": 32
+          },
+          "point": [
+            1276,
+            665
+          ]
+        },
+        {
+          "left": {
+            "id": "fetch-wwr",
+            "from": "source-adapters",
+            "to": "wwr",
+            "label": "",
+            "collectionIndex": 19,
+            "artifactIndex": 20
+          },
+          "right": {
+            "id": "core-traces",
+            "from": "search-loop",
+            "to": "phoenix",
+            "label": "traces (opt-in)",
+            "collectionIndex": 31,
+            "artifactIndex": 32
+          },
+          "point": [
+            1276,
+            706
+          ]
+        },
+        {
+          "left": {
+            "id": "fetch-jooble",
+            "from": "source-adapters",
+            "to": "jooble",
+            "label": "",
+            "collectionIndex": 20,
+            "artifactIndex": 21
+          },
+          "right": {
+            "id": "core-traces",
+            "from": "search-loop",
+            "to": "phoenix",
+            "label": "traces (opt-in)",
+            "collectionIndex": 31,
+            "artifactIndex": 32
+          },
+          "point": [
+            1276,
+            812
+          ]
+        },
+        {
+          "left": {
+            "id": "rerank-to-judge",
+            "from": "rerank",
+            "to": "judge",
+            "label": "Shortlist (top 40)",
+            "collectionIndex": 23,
+            "artifactIndex": 24
+          },
+          "right": {
+            "id": "retrieval-embeds",
+            "from": "hybrid-retrieval",
+            "to": "ollama-embed",
+            "label": "embed new Jobs",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "point": [
+            827,
+            633.0500000000029
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "rerank-to-judge",
+            "from": "rerank",
+            "to": "judge",
+            "label": "Shortlist (top 40)",
+            "collectionIndex": 23,
+            "artifactIndex": 24
+          },
+          "bends": 2,
+          "stretch": 1.437
+        },
+        {
+          "relationship": {
+            "id": "judge-broadening",
+            "from": "judge",
+            "to": "search-loop",
+            "label": "too few: Broadening",
+            "collectionIndex": 24,
+            "artifactIndex": 25
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "tailoring-calls-llm",
+            "from": "tailoring",
+            "to": "ollama-chat",
+            "label": "rewrite",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "bends": 6,
+          "stretch": 1.304
+        },
+        {
+          "relationship": {
+            "id": "retrieval-embeds",
+            "from": "hybrid-retrieval",
+            "to": "ollama-embed",
+            "label": "embed new Jobs",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "bends": 4,
+          "stretch": 1.22
+        }
+      ],
+      "truncated": true
+    },
+    "hints": [
+      "profile → rerank crosses hybrid-retrieval → ollama-embed: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "source-adapters → adzuna and source-adapters → company-boards cross next to source-adapters: move node adzuna or company-boards so the two reach source-adapters from different sides (for example one level with it, one directly above or below it).",
+      "source-adapters → adzuna crosses search-loop → phoenix: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "source-adapters → company-boards crosses search-loop → phoenix: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "source-adapters → remote-sources crosses search-loop → phoenix: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "source-adapters → wwr crosses search-loop → phoenix: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "source-adapters → jooble crosses search-loop → phoenix: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "rerank → judge crosses hybrid-retrieval → ollama-embed: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

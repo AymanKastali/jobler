@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+    "sha256": "6a5141bbd13fce721a1a0dcfb25bc8f8d657eb459cf4b53ac6ad33a295d1aada",
+    "bytes": 20255
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+    "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+    "bytes": 939255
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "schema/maxLength",
+      "severity": "error",
+      "message": "/meta/views/0/note (id/label: \"discovery\") must NOT have more than 140 characters",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/views/0/note",
+        "identity": "discovery"
+      },
+      "evidence": {
+        "keyword": "maxLength",
+        "limit": 140
+      },
+      "supportedFixes": [
+        "provide at most 140 character(s)"
+      ]
+    },
+    {
+      "code": "schema/maxLength",
+      "severity": "error",
+      "message": "/meta/views/2/note (id/label: \"matching\") must NOT have more than 140 characters",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/views/2/note",
+        "identity": "matching"
+      },
+      "evidence": {
+        "keyword": "maxLength",
+        "limit": 140
+      },
+      "supportedFixes": [
+        "provide at most 140 character(s)"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 2,
+    "shown": 2,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-stack-1/data-model.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-stack-1/data-model.finalize-summary.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 220,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

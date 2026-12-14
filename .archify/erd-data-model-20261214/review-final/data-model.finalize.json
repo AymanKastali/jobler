@@ -1,0 +1,2230 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2026-12-14T06:05:32.772Z",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+    "sha256": "b65e7a314f9e9461f7abb1c8da7f92177e69374011aa04a3f29e88d098c5e0bf",
+    "bytes": 23254
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+    "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+    "bytes": 939255
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "b65e7a314f9e9461f7abb1c8da7f92177e69374011aa04a3f29e88d098c5e0bf",
+          "bytes": 23254
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 17,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "search_profile",
+                "from": "search",
+                "to": "profile",
+                "label": "run for",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "point": [
+                296,
+                1444
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "search_profile",
+                "from": "search",
+                "to": "profile",
+                "label": "run for",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "point": [
+                296,
+                1444
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "embedding_job",
+                "from": "job_embedding",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                296,
+                490
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "fts_job",
+                "from": "job_fts",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "point": [
+                296,
+                846
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "match_job",
+                "from": "match",
+                "to": "job",
+                "label": "judges",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "point": [
+                296,
+                1250
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "match_search",
+                "from": "match",
+                "to": "search",
+                "label": "",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                296,
+                1274
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "cv_job",
+                "from": "cv_version",
+                "to": "job",
+                "label": "tailored for",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "point": [
+                296,
+                958
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "letter_job",
+                "from": "cover_letter",
+                "to": "job",
+                "label": "written for",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                296,
+                532
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                296,
+                1124
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "embedding_job",
+                "from": "job_embedding",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                296,
+                490
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "fts_job",
+                "from": "job_fts",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "point": [
+                296,
+                846
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "match_job",
+                "from": "match",
+                "to": "job",
+                "label": "judges",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "point": [
+                296,
+                1250
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "match_search",
+                "from": "match",
+                "to": "search",
+                "label": "",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                296,
+                1274
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "cv_job",
+                "from": "cv_version",
+                "to": "job",
+                "label": "tailored for",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "point": [
+                296,
+                958
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "letter_job",
+                "from": "cover_letter",
+                "to": "job",
+                "label": "written for",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                296,
+                532
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                296,
+                1124
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "cv_profile",
+                "from": "cv_version",
+                "to": "profile",
+                "label": "",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                828,
+                1124
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 449,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "954389dc-7920-4c84-8163-1376886149b0",
+        "ok": true,
+        "command": "deliver",
+        "type": "erd",
+        "input": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "output": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "specification": {
+          "sha256": "b65e7a314f9e9461f7abb1c8da7f92177e69374011aa04a3f29e88d098c5e0bf",
+          "bytes": 23254
+        },
+        "artifact": {
+          "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+          "bytes": 939255
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 17,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "search_profile",
+                "from": "search",
+                "to": "profile",
+                "label": "run for",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "point": [
+                296,
+                1444
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "search_profile",
+                "from": "search",
+                "to": "profile",
+                "label": "run for",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "point": [
+                296,
+                1444
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "embedding_job",
+                "from": "job_embedding",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                296,
+                490
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "fts_job",
+                "from": "job_fts",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "point": [
+                296,
+                846
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "match_job",
+                "from": "match",
+                "to": "job",
+                "label": "judges",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "point": [
+                296,
+                1250
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "match_search",
+                "from": "match",
+                "to": "search",
+                "label": "",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                296,
+                1274
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "cv_job",
+                "from": "cv_version",
+                "to": "job",
+                "label": "tailored for",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "point": [
+                296,
+                958
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "letter_job",
+                "from": "cover_letter",
+                "to": "job",
+                "label": "written for",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                296,
+                532
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                296,
+                1124
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "embedding_job",
+                "from": "job_embedding",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                296,
+                490
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "fts_job",
+                "from": "job_fts",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "point": [
+                296,
+                846
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "match_job",
+                "from": "match",
+                "to": "job",
+                "label": "judges",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "point": [
+                296,
+                1250
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "match_search",
+                "from": "match",
+                "to": "search",
+                "label": "",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                296,
+                1274
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "cv_job",
+                "from": "cv_version",
+                "to": "job",
+                "label": "tailored for",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "point": [
+                296,
+                958
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "letter_job",
+                "from": "cover_letter",
+                "to": "job",
+                "label": "written for",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                296,
+                532
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                296,
+                1124
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "cv_profile",
+                "from": "cv_version",
+                "to": "profile",
+                "label": "",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                828,
+                1124
+              ]
+            }
+          ]
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 201,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "artifact": {
+          "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+          "bytes": 939255
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship id \"search_profile\" (\"search\" -> \"profile\") crosses relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") at [296, 1444]",
+              "[composition/proper-crossing] standard relationship id \"search_profile\" (\"search\" -> \"profile\") crosses relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") at [296, 1444]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"embedding_job\" (\"job_embedding\" -> \"job\") at [296, 490]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"fts_job\" (\"job_fts\" -> \"job\") at [296, 846]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"match_job\" (\"match\" -> \"job\") at [296, 1250]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"match_search\" (\"match\" -> \"search\") at [296, 1274]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"cv_job\" (\"cv_version\" -> \"job\") at [296, 958]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"letter_job\" (\"cover_letter\" -> \"job\") at [296, 532]",
+              "[composition/proper-crossing] standard relationship id \"fetch_source\" (\"source_fetch_log\" -> \"source\") crosses relationship id \"application_job\" (\"application\" -> \"job\") at [296, 1124]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"embedding_job\" (\"job_embedding\" -> \"job\") at [296, 490]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"fts_job\" (\"job_fts\" -> \"job\") at [296, 846]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"match_job\" (\"match\" -> \"job\") at [296, 1250]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"match_search\" (\"match\" -> \"search\") at [296, 1274]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"cv_job\" (\"cv_version\" -> \"job\") at [296, 958]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"letter_job\" (\"cover_letter\" -> \"job\") at [296, 532]",
+              "[composition/proper-crossing] standard relationship id \"fetch_board\" (\"source_fetch_log\" -> \"company_board\") crosses relationship id \"application_job\" (\"application\" -> \"job\") at [296, 1124]",
+              "[composition/proper-crossing] standard relationship id \"cv_profile\" (\"cv_version\" -> \"profile\") crosses relationship id \"application_job\" (\"application\" -> \"job\") at [828, 1124]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 17
+          },
+          "metrics": {
+            "properCrossings": 17,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 6,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.399082568807339,
+            "maxBends": 2,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1.06,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 62,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "company_board"
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 6.399082568807339,
+            "semanticTextCount": 334
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "search_profile",
+                "from": "search",
+                "to": "profile",
+                "label": "run for",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "point": [
+                296,
+                1444
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "search_profile",
+                "from": "search",
+                "to": "profile",
+                "label": "run for",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "point": [
+                296,
+                1444
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "embedding_job",
+                "from": "job_embedding",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                296,
+                490
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "fts_job",
+                "from": "job_fts",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "point": [
+                296,
+                846
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "match_job",
+                "from": "match",
+                "to": "job",
+                "label": "judges",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "point": [
+                296,
+                1250
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "match_search",
+                "from": "match",
+                "to": "search",
+                "label": "",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                296,
+                1274
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "cv_job",
+                "from": "cv_version",
+                "to": "job",
+                "label": "tailored for",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "point": [
+                296,
+                958
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "letter_job",
+                "from": "cover_letter",
+                "to": "job",
+                "label": "written for",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                296,
+                532
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_source",
+                "from": "source_fetch_log",
+                "to": "source",
+                "label": "",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                296,
+                1124
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "embedding_job",
+                "from": "job_embedding",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                296,
+                490
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "fts_job",
+                "from": "job_fts",
+                "to": "job",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "point": [
+                296,
+                846
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "match_job",
+                "from": "match",
+                "to": "job",
+                "label": "judges",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "point": [
+                296,
+                1250
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "match_search",
+                "from": "match",
+                "to": "search",
+                "label": "",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                296,
+                1274
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "cv_job",
+                "from": "cv_version",
+                "to": "job",
+                "label": "tailored for",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "point": [
+                296,
+                958
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "letter_job",
+                "from": "cover_letter",
+                "to": "job",
+                "label": "written for",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                296,
+                532
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "fetch_board",
+                "from": "source_fetch_log",
+                "to": "company_board",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                296,
+                1124
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "cv_profile",
+                "from": "cv_version",
+                "to": "profile",
+                "label": "",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "otherRelationship": {
+                "id": "application_job",
+                "from": "application",
+                "to": "job",
+                "label": "tracks",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "point": [
+                828,
+                1124
+              ]
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "954389dc-7920-4c84-8163-1376886149b0"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3404,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "--json",
+        "--require-provenance",
+        "--out-dir",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-final"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "954389dc-7920-4c84-8163-1376886149b0",
+        "artifact": {
+          "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+          "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+          "bytes": 939255
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "/home/qas/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1810,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1876,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1876,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1894,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1140,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1810,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1876,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1876,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1894,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1140,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1810,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1876,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1876,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1120,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1894,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1140,
+              "diagramWidth": 1090,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1642,
+                "cardsPx": 0,
+                "viewBoxHeight": 1970
+              },
+              "viewBoxWidth": 1308,
+              "minimumProjectedNodeTextPx": 7.5,
+              "minimumProjectedNonEdgeTextPx": 7.5,
+              "minimumProjectedEdgeTextPx": 7.5,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "company_board"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "directory": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-final",
+          "receipt": "data-model.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-final/data-model.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-final/data-model.finalize-summary.json",
+    "browserCheckReceipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-final/data-model.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-12-14T06:05:36.983Z",
+  "durationMs": 4210,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e469e818-d1e7-463f-bf6c-9919ec147555",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/qas/Documents/me/jobler/.archify/workflow-search-loop-20261214/candidate.json",
+  "output": "/home/qas/Documents/me/jobler/.archify/workflow-search-loop-20261214/search-loop.html",
+  "specification": {
+    "sha256": "ec4043a51ec0e8bb22250f140b29fa9f9b481db7836d2230a03753d527e0025b",
+    "bytes": 6033
+  },
+  "artifact": {
+    "sha256": "22f3953c28be22eb22406f74c2cbcd2b96e4d44a9c7ba7a54ab2bf16d030fe1f",
+    "bytes": 857076
+  }
+}

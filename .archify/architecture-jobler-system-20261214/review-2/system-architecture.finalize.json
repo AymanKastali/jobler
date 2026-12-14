@@ -1,0 +1,1144 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-14T05:59:17.252Z",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+    "sha256": "a658d881e4ca3f49aa9795a84c1548ffd0ff03f4b96e42e3937f4b10e795f4bd",
+    "bytes": 14195
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+    "sha256": "307c473702cbc17554d8ad801b33324e15e14d46397bbad520f52ef3a614bd09",
+    "bytes": 898321
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "a658d881e4ca3f49aa9795a84c1548ffd0ff03f4b96e42e3937f4b10e795f4bd",
+          "bytes": 14195
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 631,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "64534d1c-a764-4f3e-8141-1dd8d63cd6de",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+        "output": "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+        "specification": {
+          "sha256": "a658d881e4ca3f49aa9795a84c1548ffd0ff03f4b96e42e3937f4b10e795f4bd",
+          "bytes": 14195
+        },
+        "artifact": {
+          "sha256": "307c473702cbc17554d8ad801b33324e15e14d46397bbad520f52ef3a614bd09",
+          "bytes": 898321
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 180,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+        "artifact": {
+          "sha256": "307c473702cbc17554d8ad801b33324e15e14d46397bbad520f52ef3a614bd09",
+          "bytes": 898321
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 4,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 5,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.153142857142857,
+            "maxBends": 6,
+            "routesOverSuggestedBends": 3,
+            "maxStretch": 1.304,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 20.6,
+            "minInteriorSegmentPx": 20.6,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "profile-to-rerank",
+                  "from": "profile",
+                  "to": "rerank",
+                  "label": "read Profile",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "right": {
+                  "id": "retrieval-embeds",
+                  "from": "hybrid-retrieval",
+                  "to": "ollama-embed",
+                  "label": "embed new Jobs",
+                  "collectionIndex": 28,
+                  "artifactIndex": 29
+                },
+                "point": [
+                  736,
+                  618
+                ]
+              },
+              {
+                "left": {
+                  "id": "judge-broadening",
+                  "from": "judge",
+                  "to": "search-loop",
+                  "label": "too few: Broadening",
+                  "collectionIndex": 24,
+                  "artifactIndex": 25
+                },
+                "right": {
+                  "id": "rerank-scores",
+                  "from": "rerank",
+                  "to": "reranker-model",
+                  "label": "cross-encode",
+                  "collectionIndex": 29,
+                  "artifactIndex": 30
+                },
+                "point": [
+                  1024,
+                  618
+                ]
+              },
+              {
+                "left": {
+                  "id": "judge-calls-llm",
+                  "from": "judge",
+                  "to": "ollama-chat",
+                  "label": "typed Match",
+                  "collectionIndex": 25,
+                  "artifactIndex": 26
+                },
+                "right": {
+                  "id": "retrieval-embeds",
+                  "from": "hybrid-retrieval",
+                  "to": "ollama-embed",
+                  "label": "embed new Jobs",
+                  "collectionIndex": 28,
+                  "artifactIndex": 29
+                },
+                "point": [
+                  736,
+                  780
+                ]
+              },
+              {
+                "left": {
+                  "id": "rerank-scores",
+                  "from": "rerank",
+                  "to": "reranker-model",
+                  "label": "cross-encode",
+                  "collectionIndex": 29,
+                  "artifactIndex": 30
+                },
+                "right": {
+                  "id": "core-traces",
+                  "from": "search-loop",
+                  "to": "phoenix",
+                  "label": "traces (opt-in)",
+                  "collectionIndex": 31,
+                  "artifactIndex": 32
+                },
+                "point": [
+                  1110,
+                  618
+                ]
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "judge-broadening",
+                  "from": "judge",
+                  "to": "search-loop",
+                  "label": "too few: Broadening",
+                  "collectionIndex": 24,
+                  "artifactIndex": 25
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "tailoring-calls-llm",
+                  "from": "tailoring",
+                  "to": "ollama-chat",
+                  "label": "rewrite",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "bends": 6,
+                "stretch": 1.304
+              },
+              {
+                "relationship": {
+                  "id": "rerank-scores",
+                  "from": "rerank",
+                  "to": "reranker-model",
+                  "label": "cross-encode",
+                  "collectionIndex": 29,
+                  "artifactIndex": 30
+                },
+                "bends": 4,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 40,
+            "emptyTopRatio": 0.037,
+            "occupiedTop": 40,
+            "viewBoxTop": 0,
+            "canvasHeight": 1084,
+            "typicalNodeHeight": 76,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 1346,
+            "actualBudgetPx": 1346,
+            "actualReaderWidth": 1376,
+            "desiredReaderWidth": 1670.625,
+            "viewportCap": 1376,
+            "limit": "viewport-cap",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "edge",
+              "id": "candidate-uses-ui",
+              "from": "candidate",
+              "to": "streamlit-app"
+            },
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 6.153142857142857,
+            "semanticTextCount": 85
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "64534d1c-a764-4f3e-8141-1dd8d63cd6de"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1987,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+        "--json",
+        "--require-provenance",
+        "--out-dir",
+        "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "64534d1c-a764-4f3e-8141-1dd8d63cd6de",
+        "artifact": {
+          "path": "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+          "sha256": "307c473702cbc17554d8ad801b33324e15e14d46397bbad520f52ef3a614bd09",
+          "bytes": 898321
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "/home/qas/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 976,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 834,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 6.153142857142857,
+              "minimumProjectedNonEdgeTextPx": 6.922285714285714,
+              "minimumProjectedEdgeTextPx": 6.153142857142857,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1141,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 933,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 6.884571428571428,
+              "minimumProjectedNonEdgeTextPx": 7.745142857142857,
+              "minimumProjectedEdgeTextPx": 6.884571428571428,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1225,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1671,
+              "diagramWidth": 1641,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1016,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 7.501714285714286,
+              "minimumProjectedNonEdgeTextPx": 8.439428571428572,
+              "minimumProjectedEdgeTextPx": 7.501714285714286,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1797,
+              "diagramWidth": 1747,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 7.986285714285715,
+              "minimumProjectedNonEdgeTextPx": 8.98457142857143,
+              "minimumProjectedEdgeTextPx": 7.986285714285715,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 976,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 834,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 6.153142857142857,
+              "minimumProjectedNonEdgeTextPx": 6.922285714285714,
+              "minimumProjectedEdgeTextPx": 6.153142857142857,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1141,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 933,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 6.884571428571428,
+              "minimumProjectedNonEdgeTextPx": 7.745142857142857,
+              "minimumProjectedEdgeTextPx": 6.884571428571428,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1225,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1671,
+              "diagramWidth": 1641,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1016,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 7.501714285714286,
+              "minimumProjectedNonEdgeTextPx": 8.439428571428572,
+              "minimumProjectedEdgeTextPx": 7.501714285714286,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1797,
+              "diagramWidth": 1747,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 7.986285714285715,
+              "minimumProjectedNonEdgeTextPx": 8.98457142857143,
+              "minimumProjectedEdgeTextPx": 7.986285714285715,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 976,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 834,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 6.153142857142857,
+              "minimumProjectedNonEdgeTextPx": 6.922285714285714,
+              "minimumProjectedEdgeTextPx": 6.153142857142857,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1141,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 933,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 6.884571428571428,
+              "minimumProjectedNonEdgeTextPx": 7.745142857142857,
+              "minimumProjectedEdgeTextPx": 6.884571428571428,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1225,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1671,
+              "diagramWidth": 1641,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1016,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 7.501714285714286,
+              "minimumProjectedNonEdgeTextPx": 8.439428571428572,
+              "minimumProjectedEdgeTextPx": 7.501714285714286,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1797,
+              "diagramWidth": 1747,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 1084
+              },
+              "viewBoxWidth": 1750,
+              "minimumProjectedNodeTextPx": 7.986285714285715,
+              "minimumProjectedNonEdgeTextPx": 8.98457142857143,
+              "minimumProjectedEdgeTextPx": 7.986285714285715,
+              "minimumProjectedNodeText": "main UI",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "candidate-uses-ui",
+                "from": "candidate",
+                "to": "streamlit-app"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "directory": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2",
+          "receipt": "system-architecture.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2/system-architecture.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2/system-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2/system-architecture.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-12-14T05:59:20.156Z",
+  "durationMs": 2904,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}

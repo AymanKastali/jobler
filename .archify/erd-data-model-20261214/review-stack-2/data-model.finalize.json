@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2026-12-14T06:19:02.577Z",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+    "sha256": "5a69812c84e7afbbaf30e4b1e1b43a3a7c2fda3adfd627995034928130b777cd",
+    "bytes": 20202
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+    "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+    "bytes": 939255
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "b45a2625-c862-4e19-a3ed-dda429bfb369",
+        "stage": "render",
+        "type": "erd",
+        "input": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "output": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "error": "Entity-relationship layout validation failed:\n- Entity \"job\" attribute 10 \"search_vector\" needs 252px of text but only 186px is available — For this attribute row's text capacity, set entities[3].width to at least 306px, preserving the attribute name, type and key roles.\n- Entity \"job\" attribute 13 \"injection_scanned_at\" needs 210px of text but only 186px is available — For this attribute row's text capacity, set entities[3].width to at least 264px, preserving the attribute name, type and key roles.",
+        "diagnostics": [
+          {
+            "code": "erd/attribute-text-capacity",
+            "severity": "error",
+            "message": "Entity \"job\" attribute 10 \"search_vector\" needs 252px of text but only 186px is available — For this attribute row's text capacity, set entities[3].width to at least 306px, preserving the attribute name, type and key roles.",
+            "subject": {
+              "diagramType": "erd",
+              "entityId": "job",
+              "attributeIndex": 10,
+              "attributeName": "search_vector"
+            },
+            "evidence": {
+              "entityWidth": 240,
+              "requiredEntityWidth": 306,
+              "availableTextWidth": 186,
+              "requiredTextWidth": 251.3,
+              "paddingWidth": 24,
+              "keyColumnWidth": 30,
+              "nameFontSize": 11,
+              "typeFontSize": 10.5
+            },
+            "supportedFixes": [
+              "For this attribute row's text capacity, set entities[3].width to at least 306px, preserving the attribute name, type and key roles."
+            ]
+          },
+          {
+            "code": "erd/attribute-text-capacity",
+            "severity": "error",
+            "message": "Entity \"job\" attribute 13 \"injection_scanned_at\" needs 210px of text but only 186px is available — For this attribute row's text capacity, set entities[3].width to at least 264px, preserving the attribute name, type and key roles.",
+            "subject": {
+              "diagramType": "erd",
+              "entityId": "job",
+              "attributeIndex": 13,
+              "attributeName": "injection_scanned_at"
+            },
+            "evidence": {
+              "entityWidth": 240,
+              "requiredEntityWidth": 264,
+              "availableTextWidth": 186,
+              "requiredTextWidth": 209.3,
+              "paddingWidth": 24,
+              "keyColumnWidth": 30,
+              "nameFontSize": 11,
+              "typeFontSize": 10.5
+            },
+            "supportedFixes": [
+              "For this attribute row's text capacity, set entities[3].width to at least 264px, preserving the attribute name, type and key roles."
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "erd/attribute-text-capacity",
+      "severity": "error",
+      "message": "Entity \"job\" attribute 10 \"search_vector\" needs 252px of text but only 186px is available — For this attribute row's text capacity, set entities[3].width to at least 306px, preserving the attribute name, type and key roles.",
+      "subject": {
+        "diagramType": "erd",
+        "entityId": "job",
+        "attributeIndex": 10,
+        "attributeName": "search_vector"
+      },
+      "evidence": {
+        "entityWidth": 240,
+        "requiredEntityWidth": 306,
+        "availableTextWidth": 186,
+        "requiredTextWidth": 251.3,
+        "paddingWidth": 24,
+        "keyColumnWidth": 30,
+        "nameFontSize": 11,
+        "typeFontSize": 10.5
+      },
+      "supportedFixes": [
+        "For this attribute row's text capacity, set entities[3].width to at least 306px, preserving the attribute name, type and key roles."
+      ]
+    },
+    {
+      "code": "erd/attribute-text-capacity",
+      "severity": "error",
+      "message": "Entity \"job\" attribute 13 \"injection_scanned_at\" needs 210px of text but only 186px is available — For this attribute row's text capacity, set entities[3].width to at least 264px, preserving the attribute name, type and key roles.",
+      "subject": {
+        "diagramType": "erd",
+        "entityId": "job",
+        "attributeIndex": 13,
+        "attributeName": "injection_scanned_at"
+      },
+      "evidence": {
+        "entityWidth": 240,
+        "requiredEntityWidth": 264,
+        "availableTextWidth": 186,
+        "requiredTextWidth": 209.3,
+        "paddingWidth": 24,
+        "keyColumnWidth": 30,
+        "nameFontSize": 11,
+        "typeFontSize": 10.5
+      },
+      "supportedFixes": [
+        "For this attribute row's text capacity, set entities[3].width to at least 264px, preserving the attribute name, type and key roles."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-stack-2/data-model.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-stack-2/data-model.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-14T06:19:02.903Z",
+  "durationMs": 326,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}

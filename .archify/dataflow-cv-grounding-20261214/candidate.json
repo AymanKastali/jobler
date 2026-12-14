@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "CV tailoring graph and Grounding Check",
+    "locale": "en",
+    "output": ".archify/dataflow-cv-grounding-20261214/cv-tailoring-grounding.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Candidate input" },
+    { "label": "Parse & scan" },
+    { "label": "Draft" },
+    { "label": "Ground & revise" },
+    { "label": "Review & export" }
+  ],
+  "nodes": [
+    { "id": "cvUpload", "type": "frontend", "label": "Original CV upload", "sublabel": "PDF or DOCX", "stage": 0, "row": 0, "tag": "Candidate" },
+    { "id": "chosenJob", "type": "database", "label": "Job", "sublabel": "chosen by Candidate", "stage": 0, "row": 4, "tag": "Job Discovery" },
+    { "id": "cvParser", "type": "backend", "label": "CV parser", "sublabel": "Docling", "stage": 1, "row": 0, "tag": "to markdown" },
+    { "id": "profileExtraction", "type": "backend", "label": "Profile extraction", "sublabel": "LangChain · Qwen", "stage": 1, "row": 1, "tag": "typed" },
+    { "id": "originalCv", "type": "database", "label": "Original CV", "sublabel": "kept unchanged", "stage": 1, "row": 2, "tag": "source of truth" },
+    { "id": "injectionScan", "type": "security", "label": "Injection Scan", "sublabel": "DeBERTa classifier", "stage": 1, "row": 4, "tag": "flagged: withheld" },
+    { "id": "profile", "type": "database", "label": "Profile", "sublabel": "Candidate reviews, edits", "stage": 2, "row": 1, "tag": "PostgreSQL" },
+    { "id": "draft", "type": "backend", "label": "Draft", "sublabel": "CV · Cover Letter", "stage": 2, "row": 3, "tag": "LangGraph" },
+    { "id": "revise", "type": "backend", "label": "Revise", "sublabel": "rewrite or drop", "stage": 3, "row": 1, "tag": "max 2 rounds" },
+    { "id": "groundingCheck", "type": "security", "label": "Grounding Check", "sublabel": "Qwen judge", "stage": 3, "row": 2, "tag": "verdict + excerpt" },
+    { "id": "extractClaims", "type": "backend", "label": "Extract Claims", "sublabel": "LangChain · typed", "stage": 3, "row": 3, "tag": "Claims" },
+    { "id": "checkpoint", "type": "database", "label": "Graph checkpoint", "sublabel": "Postgres checkpointer", "stage": 4, "row": 0, "tag": "survives restart" },
+    { "id": "candidateReview", "type": "frontend", "label": "Candidate review", "sublabel": "interrupt", "stage": 4, "row": 1, "tag": "accept or remove" },
+    { "id": "cvVersions", "type": "database", "label": "CV Versions", "sublabel": "PostgreSQL · lineage", "stage": 4, "row": 2, "tag": "parent link" },
+    { "id": "typstExport", "type": "backend", "label": "Typst render", "sublabel": "ATS-readable PDF", "stage": 4, "row": 3, "tag": "export" }
+  ],
+  "flows": [
+    { "id": "uploadToParser", "from": "cvUpload", "to": "cvParser", "label": "CV file", "variant": "emphasis" },
+    { "id": "uploadToOriginal", "from": "cvUpload", "to": "originalCv", "label": "stored unchanged" },
+    { "id": "parserToExtraction", "from": "cvParser", "to": "profileExtraction", "label": "CV markdown", "variant": "emphasis" },
+    { "id": "extractionToProfile", "from": "profileExtraction", "to": "profile", "label": "typed Profile", "variant": "emphasis" },
+    { "id": "jobToScan", "from": "chosenJob", "to": "injectionScan", "label": "Job description" },
+    { "id": "scanToDraft", "from": "injectionScan", "to": "draft", "label": "unflagged only", "variant": "security" },
+    { "id": "profileToDraft", "from": "profile", "to": "draft", "label": "Profile" },
+    { "id": "originalToDraft", "from": "originalCv", "to": "draft", "label": "Original CV" },
+    { "id": "draftToClaims", "from": "draft", "to": "extractClaims", "label": "draft text", "variant": "emphasis" },
+    { "id": "claimsToCheck", "from": "extractClaims", "to": "groundingCheck", "label": "Claims", "variant": "emphasis" },
+    { "id": "originalToCheck", "from": "originalCv", "to": "groundingCheck", "label": "Original CV" },
+    { "id": "profileToCheck", "from": "profile", "to": "groundingCheck", "label": "Profile facts" },
+    { "id": "checkToRevise", "from": "groundingCheck", "to": "revise", "label": "Unsupported", "variant": "security" },
+    { "id": "reviseToCheck", "from": "revise", "to": "groundingCheck", "label": "re-check" },
+    { "id": "checkToReview", "from": "groundingCheck", "to": "candidateReview", "label": "still Unsupported", "variant": "security" },
+    { "id": "checkpointToReview", "from": "checkpoint", "to": "candidateReview", "label": "resume state" },
+    { "id": "checkToVersions", "from": "groundingCheck", "to": "cvVersions", "label": "all Supported", "variant": "emphasis" },
+    { "id": "reviewToVersions", "from": "candidateReview", "to": "cvVersions", "label": "decisions" },
+    { "id": "versionsToExport", "from": "cvVersions", "to": "typstExport", "label": "resolved version", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Profile from the Original CV",
+      "items": [
+        "Docling turns a PDF or DOCX into structured markdown",
+        "LangChain structured output extracts a typed Profile; the Candidate reviews and edits it before saving",
+        "The Original CV is kept unchanged as the source of truth for every Grounding Check"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Tailoring graph (LangGraph)",
+      "items": [
+        "Draft, Extract Claims and Grounding Check run for both enhancement and tailoring, each returning a typed result",
+        "A Qwen judge marks each Claim Supported or Unsupported against the Original CV and Profile, with the supporting excerpt",
+        "Revise rewrites or drops Unsupported Claims and checks again, at most 2 rounds",
+        "Remaining Unsupported Claims pause the graph with interrupt; the Candidate accepts or removes each, and it resumes from the Postgres checkpoint, even after a restart"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Guardrails",
+      "items": [
+        "A DeBERTa classifier scans every Job description; a flagged description is withheld from tailoring",
+        "Job text enters prompts as delimited data, and the drafting steps have no tools",
+        "Missing skills from the Job are never added as skills the Candidate holds; the Cover Letter may mention willingness to learn",
+        "When tracing is on, the Candidate's contact details are masked before traces reach the self-hosted Langfuse"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "CV Versions and export",
+      "items": [
+        "Enhanced and Tailored CVs are saved in PostgreSQL as CV Versions linked to their parent, and to the Job for a Tailored CV",
+        "Typst renders single-column, selectable-text, ATS-readable PDFs",
+        "Export is refused while a CV Version has unresolved Unsupported Claims"
+      ]
+    }
+  ]
+}

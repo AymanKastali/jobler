@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0fb7ef2c-7125-45ed-9c0d-a45a9f128391",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+  "output": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/system-architecture.html",
+  "specification": {
+    "sha256": "23c3bf40260a091f6ea2d15b9418448d7da0bdb6e96baa494ccb2f4590116cbf",
+    "bytes": 17343
+  },
+  "artifact": {
+    "sha256": "c71df9355335fd99a9b81cd4bc17d4cd97f5ffc5e86736fa37a1958b7f5174f2",
+    "bytes": 909676
+  }
+}

@@ -1,0 +1,420 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Jobler data model (proposed)",
+    "subtitle": "Proposed logical model for one PostgreSQL database with pgvector; the final schema is set in the implementation plan",
+    "locale": "en",
+    "output": ".archify/erd-data-model-20261214/data-model.html",
+    "quality_profile": "standard",
+    "views": [
+      {
+        "id": "discovery",
+        "label": "From Source to Job",
+        "focus": ["source", "company_board", "listing", "job", "source_fetch_log"],
+        "note": "Listings merge into one Job; each new Job is scanned for prompt injection, and every fetch, skip or failure is logged."
+      },
+      {
+        "id": "search_loop",
+        "label": "Search loop",
+        "focus": ["search", "search_attempt", "source_fetch_log", "profile"],
+        "note": "One Search for a Profile runs up to 3 attempts, each with its own Query Plan; its LangGraph thread lets a crashed Search resume."
+      },
+      {
+        "id": "matching",
+        "label": "Matching (core)",
+        "focus": ["match", "job", "job_embedding", "profile", "search"],
+        "note": "Hybrid Retrieval fuses job.search_vector and job_embedding in one SQL query; a Match is judged once per Job and Profile version."
+      },
+      {
+        "id": "cv_studio",
+        "label": "CV Studio and grounding",
+        "focus": ["tailoring_run", "cv_version", "cover_letter", "claim", "profile"],
+        "note": "A tailoring run drafts a CV Version or Cover Letter; every Claim gets a grounding verdict and, if Unsupported, the Candidate's decision."
+      },
+      {
+        "id": "tracking",
+        "label": "Application tracking",
+        "focus": ["application", "status_change", "job", "cv_version"],
+        "note": "One Application per tracked Job, with a dated Status Change history."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 96,
+    "gapY": 40
+  },
+  "entities": [
+    {
+      "id": "company_board",
+      "label": "company_board",
+      "tag": "Job Discovery",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "source_id", "type": "bigint", "key": "fk", "references": "source.id" },
+        { "name": "slug", "type": "text", "key": "uk" },
+        { "name": "company_name", "type": "text" },
+        { "name": "added_by", "type": "text" },
+        { "name": "last_checked_at", "type": "timestamptz" },
+        { "name": "last_relevant_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "source",
+      "label": "source",
+      "tag": "Job Discovery",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "key", "type": "text", "key": "uk" },
+        { "name": "display_name", "type": "text" },
+        { "name": "attribution_url", "type": "text" },
+        { "name": "enabled", "type": "boolean" },
+        { "name": "low_detail", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "listing",
+      "label": "listing",
+      "tag": "Job Discovery",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "source_id", "type": "bigint", "key": "fk", "references": "source.id" },
+        { "name": "job_id", "type": "bigint", "key": "fk", "references": "job.id" },
+        { "name": "external_id", "type": "text", "key": "uk" },
+        { "name": "title", "type": "text" },
+        { "name": "company", "type": "text" },
+        { "name": "location", "type": "text" },
+        { "name": "description", "type": "text" },
+        { "name": "is_snippet", "type": "boolean" },
+        { "name": "url", "type": "text" },
+        { "name": "posted_at", "type": "timestamptz" },
+        { "name": "expires_at", "type": "timestamptz" },
+        { "name": "last_seen_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "job",
+      "label": "job",
+      "width": 270,
+      "tag": "Job Discovery",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "dedupe_key", "type": "text", "key": "uk" },
+        { "name": "title", "type": "text" },
+        { "name": "company", "type": "text" },
+        { "name": "location", "type": "text" },
+        { "name": "country", "type": "text" },
+        { "name": "workplace", "type": "text" },
+        { "name": "salary", "type": "text" },
+        { "name": "description", "type": "text" },
+        { "name": "apply_url", "type": "text" },
+        { "name": "search_vector", "type": "tsvector" },
+        { "name": "injection_flagged", "type": "boolean" },
+        { "name": "injection_score", "type": "numeric" },
+        { "name": "injection_scanned_at", "type": "timestamptz" },
+        { "name": "first_seen_at", "type": "timestamptz" },
+        { "name": "last_seen_at", "type": "timestamptz" },
+        { "name": "expired_at_source", "type": "boolean" },
+        { "name": "not_interested", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "search",
+      "label": "search",
+      "tag": "Job Discovery",
+      "row": 4,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "profile_id", "type": "bigint", "key": "fk", "references": "profile.id" },
+        { "name": "langgraph_thread_id", "type": "text", "key": "uk" },
+        { "name": "filters", "type": "jsonb" },
+        { "name": "status", "type": "text" },
+        { "name": "started_at", "type": "timestamptz" },
+        { "name": "finished_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "search_attempt",
+      "label": "search_attempt",
+      "tag": "Job Discovery",
+      "row": 5,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "search_id", "type": "bigint", "key": "fk", "references": "search.id" },
+        { "name": "attempt_no", "type": "smallint" },
+        { "name": "query_plan", "type": "jsonb" },
+        { "name": "strong_match_count", "type": "integer" },
+        { "name": "started_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "source_fetch_log",
+      "label": "source_fetch_log",
+      "tag": "Job Discovery",
+      "row": 6,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "search_attempt_id", "type": "bigint", "key": "fk", "references": "search_attempt.id" },
+        { "name": "source_id", "type": "bigint", "key": "fk", "references": "source.id" },
+        { "name": "company_board_id", "type": "bigint", "key": "fk", "references": "company_board.id" },
+        { "name": "country", "type": "text" },
+        { "name": "outcome", "type": "text" },
+        { "name": "listing_count", "type": "integer" },
+        { "name": "error", "type": "text" },
+        { "name": "raw_response", "type": "jsonb" },
+        { "name": "cache_until", "type": "timestamptz" },
+        { "name": "fetched_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "llm_cache",
+      "label": "llm_cache",
+      "tag": "Shared",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "model", "type": "text", "key": "pk" },
+        { "name": "prompt_version", "type": "text", "key": "pk" },
+        { "name": "input_hash", "type": "text", "key": "pk" },
+        { "name": "response", "type": "jsonb" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "job_embedding",
+      "label": "job_embedding",
+      "tag": "Matching",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        { "name": "job_id", "type": "bigint", "key": ["pk", "fk"], "references": "job.id" },
+        { "name": "embedding", "type": "vector(1024)" },
+        { "name": "embedding_model", "type": "text" },
+        { "name": "embedded_at", "type": "timestamptz" }
+      ],
+      "sublabel": "pgvector · HNSW index (cosine)"
+    },
+    {
+      "id": "match",
+      "label": "match",
+      "tag": "Matching",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "job_id", "type": "bigint", "key": "fk", "references": "job.id" },
+        { "name": "search_id", "type": "bigint", "key": "fk", "references": "search.id" },
+        { "name": "profile_id", "type": "bigint", "key": "fk", "references": "profile.id" },
+        { "name": "profile_version", "type": "integer" },
+        { "name": "rerank_score", "type": "numeric" },
+        { "name": "score", "type": "smallint" },
+        { "name": "reasons", "type": "jsonb" },
+        { "name": "less_certain", "type": "boolean" },
+        { "name": "is_new", "type": "boolean" },
+        { "name": "judged_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "cv_version",
+      "label": "cv_version",
+      "tag": "Candidate",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "profile_id", "type": "bigint", "key": "fk", "references": "profile.id" },
+        { "name": "parent_id", "type": "bigint", "key": "fk", "references": "cv_version.id" },
+        { "name": "kind", "type": "text" },
+        { "name": "job_id", "type": "bigint", "key": "fk", "references": "job.id" },
+        { "name": "file_name", "type": "text" },
+        { "name": "file_bytes", "type": "bytea" },
+        { "name": "content_md", "type": "text" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "profile",
+      "label": "profile",
+      "tag": "Candidate",
+      "row": 4,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "version", "type": "integer" },
+        { "name": "title", "type": "text" },
+        { "name": "summary", "type": "text" },
+        { "name": "seniority", "type": "text" },
+        { "name": "years_experience", "type": "numeric" },
+        { "name": "skills", "type": "jsonb" },
+        { "name": "experience", "type": "jsonb" },
+        { "name": "education", "type": "jsonb" },
+        { "name": "languages", "type": "jsonb" },
+        { "name": "location_preferences", "type": "jsonb" },
+        { "name": "updated_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "tailoring_run",
+      "label": "tailoring_run",
+      "tag": "CV Studio",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "cv_version_id", "type": "bigint", "key": "fk", "references": "cv_version.id" },
+        { "name": "cover_letter_id", "type": "bigint", "key": "fk", "references": "cover_letter.id" },
+        { "name": "langgraph_thread_id", "type": "text", "key": "uk" },
+        { "name": "status", "type": "text" },
+        { "name": "started_at", "type": "timestamptz" },
+        { "name": "updated_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "cover_letter",
+      "label": "cover_letter",
+      "tag": "CV Studio",
+      "row": 2,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "job_id", "type": "bigint", "key": "fk", "references": "job.id" },
+        { "name": "cv_version_id", "type": "bigint", "key": "fk", "references": "cv_version.id" },
+        { "name": "body", "type": "text" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "claim",
+      "label": "claim",
+      "tag": "CV Studio",
+      "row": 3,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "cv_version_id", "type": "bigint", "key": "fk", "references": "cv_version.id" },
+        { "name": "cover_letter_id", "type": "bigint", "key": "fk", "references": "cover_letter.id" },
+        { "name": "claim_text", "type": "text" },
+        { "name": "verdict", "type": "text" },
+        { "name": "supporting_excerpt", "type": "text" },
+        { "name": "revision_round", "type": "smallint" },
+        { "name": "decision", "type": "text" },
+        { "name": "checked_at", "type": "timestamptz" },
+        { "name": "decided_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "application",
+      "label": "application",
+      "tag": "Application Tracking",
+      "row": 4,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "job_id", "type": "bigint", "key": ["fk", "uk"], "references": "job.id" },
+        { "name": "cv_version_id", "type": "bigint", "key": "fk", "references": "cv_version.id" },
+        { "name": "status", "type": "text" },
+        { "name": "created_at", "type": "timestamptz" },
+        { "name": "updated_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "status_change",
+      "label": "status_change",
+      "tag": "Application Tracking",
+      "row": 5,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "bigint identity", "key": "pk" },
+        { "name": "application_id", "type": "bigint", "key": "fk", "references": "application.id" },
+        { "name": "from_status", "type": "text" },
+        { "name": "to_status", "type": "text" },
+        { "name": "changed_at", "type": "timestamptz" },
+        { "name": "note", "type": "text" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "id": "board_source", "from": "company_board", "to": "source", "fromCardinality": "many", "toCardinality": "one", "label": "hosted on" },
+    { "id": "listing_source", "from": "listing", "to": "source", "fromCardinality": "many", "toCardinality": "one", "label": "reported by" },
+    { "id": "listing_job", "from": "listing", "to": "job", "fromCardinality": "many", "toCardinality": "one", "label": "merged into" },
+    { "id": "search_profile", "from": "search", "to": "profile", "fromCardinality": "many", "toCardinality": "one", "label": "run for" },
+    { "id": "attempt_search", "from": "search_attempt", "to": "search", "fromCardinality": "many", "toCardinality": "one", "label": "attempt of" },
+    { "id": "fetch_attempt", "from": "source_fetch_log", "to": "search_attempt", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "fetch_source", "from": "source_fetch_log", "to": "source", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "fetch_board", "from": "source_fetch_log", "to": "company_board", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "embedding_job", "from": "job_embedding", "to": "job", "fromCardinality": "one", "toCardinality": "one", "fromOptional": true },
+    { "id": "match_job", "from": "match", "to": "job", "fromCardinality": "many", "toCardinality": "one", "label": "judges", "fromOptional": true },
+    { "id": "match_search", "from": "match", "to": "search", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true },
+    { "id": "match_profile", "from": "match", "to": "profile", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "cv_profile", "from": "cv_version", "to": "profile", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "cv_job", "from": "cv_version", "to": "job", "fromCardinality": "many", "toCardinality": "one", "label": "tailored for", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "run_cv", "from": "tailoring_run", "to": "cv_version", "fromCardinality": "one", "toCardinality": "one", "label": "drafts", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "run_letter", "from": "tailoring_run", "to": "cover_letter", "fromCardinality": "one", "toCardinality": "one", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "letter_job", "from": "cover_letter", "to": "job", "fromCardinality": "many", "toCardinality": "one", "label": "written for", "fromOptional": true },
+    { "id": "letter_cv", "from": "cover_letter", "to": "cv_version", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true },
+    { "id": "claim_cv", "from": "claim", "to": "cv_version", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "claim_letter", "from": "claim", "to": "cover_letter", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "application_job", "from": "application", "to": "job", "fromCardinality": "one", "toCardinality": "one", "label": "tracks", "fromOptional": true },
+    { "id": "application_cv", "from": "application", "to": "cv_version", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "toOptional": true, "identifying": false, "variant": "dashed" },
+    { "id": "status_application", "from": "status_change", "to": "application", "fromCardinality": "many", "toCardinality": "one", "label": "history of" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Proposed, not final",
+      "items": [
+        "No schema exists yet: tables follow the design spec §12 and CONTEXT.md terms; the implementation plan fixes the final columns (SQLModel with pgvector, Alembic migrations).",
+        "jsonb columns hold structured values: filters, query_plan, reasons, profile skills, experience, education, languages and location_preferences, cached LLM responses and raw Source responses.",
+        "Text enums: search.status, tailoring_run.status (running, awaiting_review, done, failed), claim.verdict (supported, unsupported), claim.decision (pending, accepted, removed)."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Retrieval indexes and caches",
+      "items": [
+        "job_embedding.embedding is a pgvector column with an HNSW index; vector(1024) fits qwen3-embedding:0.6b, and the dimension is configurable with the embedding model.",
+        "job.search_vector is a generated tsvector over title, company and description with a GIN index; Hybrid Retrieval fuses it with pgvector by reciprocal rank fusion.",
+        "llm_cache is keyed on (model, prompt_version, input_hash); CI replays recorded responses. source_fetch_log keeps raw responses until cache_until (default 6 h)."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Guardrails and LangGraph",
+      "items": [
+        "injection_flagged, injection_score and injection_scanned_at record the injection classifier's scan of each new Job; a flagged description is withheld from the Judge and tailoring, and match.less_certain is set.",
+        "search and tailoring_run each store a langgraph_thread_id; a run paused in awaiting_review resumes from that thread's checkpoint after the Candidate decides.",
+        "Checkpoints live in LangGraph's own Postgres checkpointer tables, which the library manages; they are deliberately not modelled here."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Lineage and grounding",
+      "items": [
+        "cv_version.kind is original, enhanced or tailored; parent_id (a self-reference to cv_version.id, not drawn) points at its source version, and job_id is set only for tailored versions.",
+        "The original row keeps the uploaded file unchanged as the source of truth for every Grounding Check.",
+        "Each claim row is one grounding verdict with its supporting excerpt and revision_round (0 to 2); PDF export is refused while any unsupported claim is still pending."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Retention",
+      "items": [
+        "Untracked Jobs (and their Listings and embeddings) are deleted on expiry or after 30 days.",
+        "A Job with an Application is kept as the Candidate's record and shown as expired at source.",
+        "match.profile_version lets a Search skip Jobs already judged for the current Profile."
+      ]
+    }
+  ]
+}

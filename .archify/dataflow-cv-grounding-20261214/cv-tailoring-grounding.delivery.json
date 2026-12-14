@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "eabd2d94-aeab-48ed-918c-9c261ff934f3",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/candidate.json",
+  "output": "/home/qas/Documents/me/jobler/.archify/dataflow-cv-grounding-20261214/cv-tailoring-grounding.html",
+  "specification": {
+    "sha256": "74f5a82300add5f6dd5531fb808c943a728f765f133816e90972d7e9703d3af9",
+    "bytes": 6814
+  },
+  "artifact": {
+    "sha256": "d073d8efb34b091944d6d25be977faf191efdfccbee466ffe5fe48ba5b037317",
+    "bytes": 857448
+  }
+}

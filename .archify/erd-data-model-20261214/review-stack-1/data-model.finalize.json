@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2026-12-14T06:18:54.836Z",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+    "sha256": "6a5141bbd13fce721a1a0dcfb25bc8f8d657eb459cf4b53ac6ad33a295d1aada",
+    "bytes": 20255
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+    "sha256": "060586f1b8cb3cc1e65cb4c04e3b143b1bfd06a2d0eea23c5f2d83f6b1e4dc6f",
+    "bytes": 939255
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/home/qas/.nvm/versions/node/v22.23.1/bin/node",
+        "/home/qas/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "d6a51fe7-d9ba-4a9d-8c4f-2af102d98f95",
+        "stage": "render",
+        "type": "erd",
+        "input": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/candidate.json",
+        "output": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/data-model.html",
+        "error": "erd schema validation failed:\n  /meta/views/0/note (id/label: \"discovery\") must NOT have more than 140 characters {\"limit\":140}\n  /meta/views/2/note (id/label: \"matching\") must NOT have more than 140 characters {\"limit\":140}",
+        "diagnostics": [
+          {
+            "code": "schema/maxLength",
+            "severity": "error",
+            "message": "/meta/views/0/note (id/label: \"discovery\") must NOT have more than 140 characters",
+            "subject": {
+              "diagramType": "erd",
+              "path": "/meta/views/0/note",
+              "identity": "discovery"
+            },
+            "evidence": {
+              "keyword": "maxLength",
+              "limit": 140
+            },
+            "supportedFixes": [
+              "provide at most 140 character(s)"
+            ]
+          },
+          {
+            "code": "schema/maxLength",
+            "severity": "error",
+            "message": "/meta/views/2/note (id/label: \"matching\") must NOT have more than 140 characters",
+            "subject": {
+              "diagramType": "erd",
+              "path": "/meta/views/2/note",
+              "identity": "matching"
+            },
+            "evidence": {
+              "keyword": "maxLength",
+              "limit": 140
+            },
+            "supportedFixes": [
+              "provide at most 140 character(s)"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "schema/maxLength",
+      "severity": "error",
+      "message": "/meta/views/0/note (id/label: \"discovery\") must NOT have more than 140 characters",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/views/0/note",
+        "identity": "discovery"
+      },
+      "evidence": {
+        "keyword": "maxLength",
+        "limit": 140
+      },
+      "supportedFixes": [
+        "provide at most 140 character(s)"
+      ]
+    },
+    {
+      "code": "schema/maxLength",
+      "severity": "error",
+      "message": "/meta/views/2/note (id/label: \"matching\") must NOT have more than 140 characters",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/views/2/note",
+        "identity": "matching"
+      },
+      "evidence": {
+        "keyword": "maxLength",
+        "limit": 140
+      },
+      "supportedFixes": [
+        "provide at most 140 character(s)"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-stack-1/data-model.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/erd-data-model-20261214/review-stack-1/data-model.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-14T06:18:55.056Z",
+  "durationMs": 220,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}

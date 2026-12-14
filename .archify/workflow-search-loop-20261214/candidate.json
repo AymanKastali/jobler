@@ -1,0 +1,92 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Jobler search loop (LangGraph)",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-search-loop-20261214/search-loop.html"
+  },
+  "lanes": [
+    { "id": "candidate_ui", "label": "Candidate · Streamlit UI" },
+    { "id": "discovery", "label": "Job Discovery" },
+    { "id": "matching", "label": "Matching" },
+    { "id": "loop_control", "label": "Loop control", "variant": "exception" },
+    { "id": "outcome", "label": "Search outcome" }
+  ],
+  "phases": [
+    { "id": "discover_phase", "label": "Discover", "fromCol": 0, "toCol": 2 },
+    { "id": "scan_rank_phase", "label": "Scan + rank", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "judge_phase", "label": "Judge + decide", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "attempt_limit", "label": "At most 3 attempts", "lane": "loop_control", "fromCol": 1, "toCol": 5, "variant": "security" }
+  ],
+  "mainPath": ["search_now", "plan_queries", "fetch_sources", "normalise_dedupe", "injection_scan", "hybrid_retrieval", "rerank", "judge", "enough_matches", "done"],
+  "nodes": [
+    { "id": "search_now", "lane": "candidate_ui", "col": 0, "type": "external", "icon": "person", "label": "Search now", "sublabel": "Candidate sets Filters" },
+    { "id": "ranked_list", "lane": "candidate_ui", "col": 4, "type": "frontend", "label": "Ranked list shown", "sublabel": "as soon as it exists", "tag": "flagged Jobs warned" },
+    { "id": "scores_fill", "lane": "candidate_ui", "col": 5, "type": "frontend", "label": "Match Scores fill in", "sublabel": "as each Job is judged" },
+    { "id": "plan_queries", "lane": "discovery", "col": 0, "type": "backend", "label": "Plan queries", "sublabel": "Query Plan, structured output", "tag": "LangChain · per Source" },
+    { "id": "fetch_sources", "lane": "discovery", "col": 1, "type": "cloud", "label": "Fetch", "sublabel": "Source Adapters, concurrent", "tag": "Country Scope" },
+    { "id": "normalise_dedupe", "lane": "discovery", "col": 2, "type": "backend", "label": "Normalise + Deduplicate", "sublabel": "drop Expired at source" },
+    { "id": "injection_scan", "lane": "discovery", "col": 3, "type": "security", "label": "Injection Scan", "sublabel": "DeBERTa classifier, new descriptions", "tag": "flag, never drop" },
+    { "id": "hybrid_retrieval", "lane": "matching", "col": 3, "type": "database", "label": "Hybrid Retrieval", "sublabel": "Postgres FTS + pgvector", "tag": "RRF in one SQL query" },
+    { "id": "rerank", "lane": "matching", "col": 4, "type": "backend", "label": "Rerank → Shortlist", "sublabel": "bge-reranker-v2-m3", "tag": "top 200 → best 40" },
+    { "id": "judge", "lane": "matching", "col": 5, "type": "backend", "label": "Judge", "sublabel": "Match, structured output", "tag": "LangChain · unscored only" },
+    { "id": "broadening", "lane": "loop_control", "col": 1, "type": "security", "label": "Broadening", "sublabel": "loosen the Query Plan" },
+    { "id": "enough_matches", "lane": "loop_control", "col": 5, "type": "security", "icon": "decision", "label": "Enough strong Matches?", "sublabel": "≥10 Jobs scoring ≥60" },
+    { "id": "done", "lane": "outcome", "col": 5, "type": "database", "icon": "success", "label": "Done", "sublabel": "store results, mark New Jobs" }
+  ],
+  "edges": [
+    { "id": "start_search", "from": "search_now", "to": "plan_queries", "label": "Filters", "variant": "emphasis" },
+    { "id": "plan_to_fetch", "from": "plan_queries", "to": "fetch_sources", "label": "Query Plan" },
+    { "id": "fetch_to_normalise", "from": "fetch_sources", "to": "normalise_dedupe", "label": "Listings" },
+    { "id": "normalise_to_scan", "from": "normalise_dedupe", "to": "injection_scan", "label": "new Jobs" },
+    { "id": "scan_to_retrieve", "from": "injection_scan", "to": "hybrid_retrieval", "label": "Jobs + flags" },
+    { "id": "retrieve_to_rerank", "from": "hybrid_retrieval", "to": "rerank", "label": "top 200" },
+    { "id": "rerank_to_judge", "from": "rerank", "to": "judge", "label": "Shortlist" },
+    { "id": "judge_to_decision", "from": "judge", "to": "enough_matches", "label": "Matches" },
+    { "id": "too_few_matches", "from": "enough_matches", "to": "broadening", "label": "no, attempts < 3", "variant": "security", "role": "error" },
+    { "id": "broadened_refetch", "from": "broadening", "to": "fetch_sources", "label": "broadened queries", "variant": "dashed", "role": "return" },
+    { "id": "enough_or_capped", "from": "enough_matches", "to": "done", "label": "yes, or 3 attempts", "variant": "emphasis" },
+    { "id": "stream_ranked", "from": "rerank", "to": "ranked_list", "label": "SSE", "variant": "dashed", "role": "async" },
+    { "id": "stream_scores", "from": "judge", "to": "scores_fill", "label": "SSE", "variant": "dashed", "role": "async" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Fetch",
+      "items": [
+        "Country Scope: country Filter, else preferred countries, plus remote Jobs",
+        "Company Boards downloaded whole; only matching Listings kept",
+        "Raw responses cached; a failing Source is skipped, never fatal"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Injection Scan",
+      "items": [
+        "A DeBERTa classifier checks every new Job description on CPU",
+        "A flagged Job stays listed with a warning",
+        "The Judge scores it without its description; its Match is less certain"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Checkpoints + streaming",
+      "items": [
+        "A Postgres checkpointer saves state after every node; a crashed Search resumes without re-fetching",
+        "The API relays the graph's progress to the UI as Server-Sent Events"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Broadening",
+      "items": [
+        "Wider titles, fewer keywords, nearby seniority",
+        "Loops back to Fetch; stops after at most 3 attempts"
+      ]
+    }
+  ]
+}

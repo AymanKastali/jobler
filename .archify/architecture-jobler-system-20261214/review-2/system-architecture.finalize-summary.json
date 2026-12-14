@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/candidate.json",
+    "sha256": "a658d881e4ca3f49aa9795a84c1548ffd0ff03f4b96e42e3937f4b10e795f4bd",
+    "bytes": 14195
+  },
+  "artifact": {
+    "path": "/home/qas/Documents/me/jobler/docs/diagrams/system-architecture.html",
+    "sha256": "307c473702cbc17554d8ad801b33324e15e14d46397bbad520f52ef3a614bd09",
+    "bytes": 898321
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2/system-architecture.finalize.json",
+    "summaryReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2/system-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/qas/Documents/me/jobler/.archify/architecture-jobler-system-20261214/review-2/system-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-14T05:51:07.716Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-14T05:51:07.716Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2904,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 4,
+      "routesOverSuggestedBends": 3
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "profile-to-rerank",
+            "from": "profile",
+            "to": "rerank",
+            "label": "read Profile",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "right": {
+            "id": "retrieval-embeds",
+            "from": "hybrid-retrieval",
+            "to": "ollama-embed",
+            "label": "embed new Jobs",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "point": [
+            736,
+            618
+          ]
+        },
+        {
+          "left": {
+            "id": "judge-broadening",
+            "from": "judge",
+            "to": "search-loop",
+            "label": "too few: Broadening",
+            "collectionIndex": 24,
+            "artifactIndex": 25
+          },
+          "right": {
+            "id": "rerank-scores",
+            "from": "rerank",
+            "to": "reranker-model",
+            "label": "cross-encode",
+            "collectionIndex": 29,
+            "artifactIndex": 30
+          },
+          "point": [
+            1024,
+            618
+          ]
+        },
+        {
+          "left": {
+            "id": "judge-calls-llm",
+            "from": "judge",
+            "to": "ollama-chat",
+            "label": "typed Match",
+            "collectionIndex": 25,
+            "artifactIndex": 26
+          },
+          "right": {
+            "id": "retrieval-embeds",
+            "from": "hybrid-retrieval",
+            "to": "ollama-embed",
+            "label": "embed new Jobs",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "point": [
+            736,
+            780
+          ]
+        },
+        {
+          "left": {
+            "id": "rerank-scores",
+            "from": "rerank",
+            "to": "reranker-model",
+            "label": "cross-encode",
+            "collectionIndex": 29,
+            "artifactIndex": 30
+          },
+          "right": {
+            "id": "core-traces",
+            "from": "search-loop",
+            "to": "phoenix",
+            "label": "traces (opt-in)",
+            "collectionIndex": 31,
+            "artifactIndex": 32
+          },
+          "point": [
+            1110,
+            618
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "judge-broadening",
+            "from": "judge",
+            "to": "search-loop",
+            "label": "too few: Broadening",
+            "collectionIndex": 24,
+            "artifactIndex": 25
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "tailoring-calls-llm",
+            "from": "tailoring",
+            "to": "ollama-chat",
+            "label": "rewrite",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "bends": 6,
+          "stretch": 1.304
+        },
+        {
+          "relationship": {
+            "id": "rerank-scores",
+            "from": "rerank",
+            "to": "reranker-model",
+            "label": "cross-encode",
+            "collectionIndex": 29,
+            "artifactIndex": 30
+          },
+          "bends": 4,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "profile → rerank crosses hybrid-retrieval → ollama-embed: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "judge → search-loop crosses rerank → reranker-model: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "judge → ollama-chat crosses hybrid-retrieval → ollama-embed: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "rerank → reranker-model crosses search-loop → phoenix: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "judge → search-loop needs 3 bends: move node judge or search-loop so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "tailoring → ollama-chat needs 6 bends: move node tailoring or ollama-chat so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "rerank → reranker-model needs 4 bends: move node rerank or reranker-model so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}
