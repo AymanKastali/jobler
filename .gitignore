@@ -5,6 +5,9 @@ data/
 # Personal Claude Code overrides
 .claude/settings.local.json
 
+# Editor settings
+.vscode/
+
 # Python
 __pycache__/
 *.py[cod]
