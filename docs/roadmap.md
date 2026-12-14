@@ -24,11 +24,18 @@ A Search fetches Listings from one Source, stores them as Jobs in Postgres and r
 |---|---|---|---|
 | done | [models](superpowers/specs/2026-12-14-job-discovery-models-design.md), [milestone 1](superpowers/specs/2026-12-14-milestone-1-one-source-end-to-end-design.md) | [models](superpowers/plans/2026-12-14-job-discovery-models.md), [milestone 1](superpowers/plans/2026-12-14-milestone-1-one-source-end-to-end.md) | [#4](https://github.com/AymanKastali/jobler/pull/4) (models), [#5](https://github.com/AymanKastali/jobler/pull/5) (fetch), [#6](https://github.com/AymanKastali/jobler/pull/6) (store), [#7](https://github.com/AymanKastali/jobler/pull/7) (search and API) |
 
+## Milestone 2 — Profile from the Original CV
+
+The Candidate uploads a PDF or DOCX CV. Docling reads it, the local Qwen extracts a Profile Draft through the Structured LLM and the LLM Cache, and the Candidate saves an edited Profile through the API.
+
+| Status | Spec | Plan | PR |
+|---|---|---|---|
+| building | [milestone 2](superpowers/specs/2026-12-14-milestone-2-profile-from-the-original-cv-design.md) | [milestone 2](superpowers/plans/2026-12-14-milestone-2-profile-from-the-original-cv.md) | |
+
 ## Later milestones
 
 | # | Milestone | Design |
 |---|---|---|
-| 2 | Profile from the Original CV (Docling extraction, editable Profile) | §2, §9 |
 | 3 | Ranking: Hybrid Retrieval, Rerank and the Judge | §8, §9 |
 | 4 | The search graph: Query Plan, Broadening, resumable Searches | §8 |
 | 5 | The remaining Sources, Deduplication and the Injection Scan | §7, §10a |

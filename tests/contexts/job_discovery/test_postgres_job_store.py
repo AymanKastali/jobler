@@ -1,18 +1,12 @@
 """The Postgres Job Store, run against the Job Store contract on a real test database."""
 
 import asyncio
-import os
 from collections.abc import AsyncIterator, Callable
 from datetime import timedelta
 
 import pytest
 from job_store_contract import SEEN_AT, JobStoreContract
-from postgres_test_database import (
-    TEST_DATABASE_URL_VARIABLE,
-    apply_migrations,
-    require_test_database,
-)
-from sqlalchemy import text
+from postgres_test_database import session_factory_on_empty_tables
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -27,27 +21,13 @@ pytestmark = pytest.mark.postgres
 OPPOSITE_ORDER_ROUNDS = 10
 
 
-@pytest.fixture(scope="session")
-def test_database_url() -> str:
-    """The migrated test database, or a skip when none is given."""
-    url = os.environ.get(TEST_DATABASE_URL_VARIABLE)
-    if not url:
-        pytest.skip(f"{TEST_DATABASE_URL_VARIABLE} is not set")
-    require_test_database(url)
-    apply_migrations(url)
-    return url
-
-
 @pytest.fixture
 async def session_factory(
     test_database_url: str,
 ) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     """Sessions on the test database, whose tables start empty for every test."""
-    engine = create_database_engine(test_database_url)
-    async with engine.begin() as connection:
-        await connection.execute(text("TRUNCATE listings, jobs RESTART IDENTITY CASCADE"))
-    yield create_session_factory(engine)
-    await engine.dispose()
+    async with session_factory_on_empty_tables(test_database_url, "listings, jobs") as factory:
+        yield factory
 
 
 class TestPostgresJobStoreMeetsTheContract(JobStoreContract):
