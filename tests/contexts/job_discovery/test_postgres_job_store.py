@@ -6,13 +6,18 @@ from datetime import timedelta
 
 import pytest
 from job_store_contract import SEEN_AT, JobStoreContract
+from pgvector.sqlalchemy import Vector
 from postgres_test_database import session_factory_on_empty_tables
+from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from jobler.contexts.job_discovery.job_store import JobStore
+from jobler.contexts.job_discovery.job_store import EMBEDDING_DIMENSIONS, JobStore
 from jobler.contexts.job_discovery.listing import Listing
-from jobler.contexts.job_discovery.postgres_job_store import PostgresJobStore
+from jobler.contexts.job_discovery.postgres_job_store import (
+    _HYBRID_RETRIEVAL,
+    PostgresJobStore,
+)
 from jobler.infrastructure.database import create_database_engine, create_session_factory
 
 pytestmark = pytest.mark.postgres
@@ -83,3 +88,28 @@ async def test_stored_dates_come_back_in_utc_whatever_timezone_the_client_asks_f
     [stored] = [each for each in stored_jobs if each.job.listings[0].source_job_id == "timezone"]
     assert stored.first_seen_at.utcoffset() == timedelta(0)
     assert stored.job.posted_at.utcoffset() == timedelta(0)
+
+
+async def test_the_vector_ranking_reads_the_hnsw_index(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    # On empty tables a full scan is cheapest, so it is switched off: the plan then shows whether
+    # the query can use the index at all.
+    explain_retrieval = text(f"EXPLAIN {_HYBRID_RETRIEVAL.text}").bindparams(
+        bindparam("embedding", type_=Vector(EMBEDDING_DIMENSIONS))
+    )
+    parameters = {
+        "now": SEEN_AT,
+        "keyword_query": '"Python"',
+        "embedding": [1.0] * EMBEDDING_DIMENSIONS,
+        "arm_size": 200,
+        "rrf_k": 60,
+        "limit": 200,
+    }
+    async with session_factory() as session, session.begin():
+        connection = await session.connection()
+        await connection.execute(text("SET LOCAL enable_seqscan = off"))
+        plan_rows = await connection.execute(explain_retrieval, parameters)
+        plan = "\n".join(row[0] for row in plan_rows)
+
+    assert "ix_jobs_embedding" in plan

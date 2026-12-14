@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from jobler.settings import Settings
 
@@ -57,3 +58,45 @@ def test_the_llm_defaults_to_the_local_ollama_qwen(monkeypatch: pytest.MonkeyPat
     assert settings.llm_base_url == "http://localhost:11434"
     assert settings.llm_context_tokens == 16384
     assert settings.llm_timeout_seconds == 300
+
+
+def test_the_embedder_defaults_to_the_local_ollama_qwen(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("PROVIDER", "MODEL", "BASE_URL"):
+        monkeypatch.delenv(f"JOBLER_EMBEDDING_{name}", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.embedding_provider == "ollama"
+    assert settings.embedding_model == "qwen3-embedding:0.6b"
+    assert settings.embedding_base_url == "http://localhost:11434"
+
+
+def test_the_reranker_is_on_and_runs_on_the_cpu_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in ("ENABLED", "MODEL", "DEVICE"):
+        monkeypatch.delenv(f"JOBLER_RERANKER_{name}", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.reranker_enabled is True
+    assert settings.reranker_model == "BAAI/bge-reranker-v2-m3"
+    assert settings.reranker_device == "cpu"
+
+
+def test_the_shortlist_holds_40_jobs_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("JOBLER_SHORTLIST_SIZE", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.shortlist_size == 40
+
+
+@pytest.mark.parametrize("shortlist_size", ["0", "201"])
+def test_a_shortlist_outside_1_to_200_is_refused(
+    shortlist_size: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("JOBLER_SHORTLIST_SIZE", shortlist_size)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

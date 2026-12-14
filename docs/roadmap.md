@@ -32,12 +32,19 @@ The Candidate uploads a PDF or DOCX CV. Docling reads it, the local Qwen extract
 |---|---|---|---|
 | done | [milestone 2](superpowers/specs/2026-12-14-milestone-2-profile-from-the-original-cv-design.md) | [milestone 2](superpowers/plans/2026-12-14-milestone-2-profile-from-the-original-cv.md) | [#8](https://github.com/AymanKastali/jobler/pull/8) |
 
+## Milestone 3 — Ranking: Hybrid Retrieval, Rerank and the Judge
+
+A Search ranks every live Job against the Profile: keyword and vector rankings fused in Postgres, a CPU cross-encoder Rerank of the top 200, and the local Qwen Judge scoring the Shortlist of 40 with a Match Score and Match Reasons.
+
+| Status | Spec | Plan | PR |
+|---|---|---|---|
+| building | [milestone 3](superpowers/specs/2026-12-14-milestone-3-ranking-design.md) | [milestone 3](superpowers/plans/2026-12-14-milestone-3-ranking.md) | |
+
 ## Later milestones
 
 | # | Milestone | Design |
 |---|---|---|
-| 3 | Ranking: Hybrid Retrieval, Rerank and the Judge | §8, §9 |
-| 4 | The search graph: Query Plan, Broadening, resumable Searches | §8 |
+| 4 | The search graph: Query Plan, Filters, Broadening, stored and resumable Searches with their Matches, New Jobs | §2, §8, §12 |
 | 5 | The remaining Sources, Deduplication and the Injection Scan | §7, §10a |
 | 6 | Application Tracking | §2, §12 |
 | 7 | CV Studio: Tailored CVs, Cover Letters, the Grounding Check and PDF export | §10 |

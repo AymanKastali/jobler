@@ -1,6 +1,7 @@
 """The caching Structured LLM: a cached answer is never asked for twice."""
 
 import json
+from collections.abc import Mapping
 
 import pytest
 from pydantic import BaseModel
@@ -9,8 +10,8 @@ from jobler.infrastructure.llm_cache import CachingStructuredLlm, InMemoryLlmCac
 from jobler.infrastructure.structured_llm import LlmOutputInvalid, Prompt
 
 MODEL = "qwen3.5:9b"
-PROMPT = Prompt(name="title", version="v1", text="Read the job title.", data_tag="cv")
-DATA = "Jane Doe, Backend Engineer"
+PROMPT = Prompt(name="title", version="v1", text="Read the job title.", data_tags=("cv",))
+DATA = {"cv": "Jane Doe, Backend Engineer"}
 
 
 class Answer(BaseModel):
@@ -27,7 +28,12 @@ class RecordingStructuredLlm:
         self.calls = 0
         self._outcome = outcome
 
-    async def generate[T: BaseModel](self, prompt: Prompt, data: str, schema: type[T]) -> T:  # noqa: ARG002 - the Protocol's signature
+    async def generate[T: BaseModel](
+        self,
+        prompt: Prompt,  # noqa: ARG002 - the Protocol's signature
+        data: Mapping[str, str],  # noqa: ARG002 - the Protocol's signature
+        schema: type[T],
+    ) -> T:
         self.calls += 1
         if isinstance(self._outcome, Exception):
             raise self._outcome
@@ -54,7 +60,7 @@ async def test_a_hit_skips_the_inner_llm() -> None:
 async def test_an_edited_prompt_text_misses() -> None:
     inner = RecordingStructuredLlm()
     llm = caching(InMemoryLlmCache(), inner)
-    edited_prompt = Prompt(PROMPT.name, PROMPT.version, "Read the title, please.", PROMPT.data_tag)
+    edited_prompt = Prompt(PROMPT.name, PROMPT.version, "Read the title, please.", PROMPT.data_tags)
 
     await llm.generate(PROMPT, DATA, Answer)
     await llm.generate(edited_prompt, DATA, Answer)
@@ -83,3 +89,12 @@ async def test_a_failed_generation_is_never_stored() -> None:
         await failing_llm.generate(PROMPT, DATA, Answer)
 
     assert await cache.get(cache_key_for(MODEL, PROMPT, DATA, Answer)) is None
+
+
+def test_the_key_differs_when_text_moves_from_one_block_to_the_other() -> None:
+    prompt = Prompt("judge", "v1", "Compare <profile> with <job>.", ("profile", "job"))
+
+    first = cache_key_for("m", prompt, {"profile": "ab", "job": ""}, Answer)
+    second = cache_key_for("m", prompt, {"profile": "a", "job": "b"}, Answer)
+
+    assert first != second

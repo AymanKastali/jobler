@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,3 +27,19 @@ class Settings(BaseSettings):
     llm_context_tokens: int = 16384
     # A long CV on a local GPU can take minutes to read.
     llm_timeout_seconds: float = 300
+
+    # The embedding model: a LangChain provider name, its model and its server. The model's name is
+    # stored beside each vector, so changing it re-embeds every Job.
+    embedding_provider: str = "ollama"
+    embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_base_url: str = "http://localhost:11434"
+
+    # The cross-encoder that reranks retrieved Jobs; off, retrieval's order stands. It runs on the
+    # CPU by default, because the 8 GB GPU belongs to the chat model.
+    reranker_enabled: bool = True
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    reranker_device: str = "cpu"
+
+    # How many Jobs the Judge scores; a slower machine judges fewer. At most the 200 Jobs retrieval
+    # hands to the Rerank (RERANK_CANDIDATES, in the ranking workflow above this layer).
+    shortlist_size: int = Field(default=40, ge=1, le=200)

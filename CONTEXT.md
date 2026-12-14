@@ -60,13 +60,15 @@ Each Source Adapter is an **anti-corruption layer**: it translates a Source's ow
 
 | Term | Meaning | Avoid |
 |---|---|---|
-| **Hybrid Retrieval** | Ranking Jobs by keyword (BM25) and meaning (embeddings), fused with reciprocal rank fusion. | vector search (alone) |
+| **Hybrid Retrieval** | Ranking Jobs by keyword (full-text search) and meaning (embeddings), fused with reciprocal rank fusion. | vector search (alone) |
 | **Rerank** | Reordering the top Hybrid Retrieval results against the Profile with a cross-encoder reranker. | — |
-| **Shortlist** | The top Jobs after Rerank that the Judge scores (default 40). | top-k |
+| **Job text** | The title, company, location and plain-text description that retrieval, Rerank and the Judge read. | — |
+| **Shortlist** | The top Jobs after Rerank that the Judge scores (default 40, set by `JOBLER_SHORTLIST_SIZE`). | top-k |
 | **Judge** | The LLM step that scores a Shortlisted Job against the Profile with a typed result. | evaluator (in domain code; "eval" means the test suite) |
 | **Match** | The Judge's verdict on one Job for one Profile: Match Score plus Match Reasons. | result, rating |
 | **Match Score** | 0–100 fit of a Job to the Profile. | relevance, similarity |
 | **Match Reasons** | Matched skills, missing skills, seniority fit, location fit, and a short explanation. | — |
+| **Fit** | How well one side of a Job suits the Profile: strong, partial, weak or unknown. Used for seniority fit and location fit in Match Reasons. | — |
 | **New Job** | A Job first seen since the previous Search. | — |
 | **Match Rating** | The Candidate's own relevance label for one Job against their Profile, collected to evaluate ranking. | annotation, label (in domain code) |
 

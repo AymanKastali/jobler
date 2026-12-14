@@ -11,6 +11,11 @@ from jobler.contexts.candidate.original_cv_store import DirectoryOriginalCvStore
 from jobler.contexts.candidate.postgres_profile_store import PostgresProfileStore
 from jobler.contexts.candidate.profile_extractor import LlmProfileExtractor
 from jobler.contexts.job_discovery.postgres_job_store import PostgresJobStore
+from jobler.contexts.matching.caching_reranker import CachingReranker
+from jobler.contexts.matching.cross_encoder_reranker import CrossEncoderReranker
+from jobler.contexts.matching.judge import LlmJudge
+from jobler.contexts.matching.reranker import OrderKeepingReranker
+from jobler.infrastructure.langchain_embedder import LangChainEmbedder
 from jobler.interfaces.api.app import create_app
 from jobler.interfaces.api.validation_errors import refuse_without_echoing_input
 
@@ -31,8 +36,11 @@ def test_create_app_refuses_requests_without_echoing_what_was_sent() -> None:
 
 def test_the_lifespan_builds_every_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # Run from an empty directory, so the settings never read the real .env. Nothing here
-    # connects: the engine connects on its first query and Ollama on its first call.
+    # connects: the engine connects on its first query and Ollama on its first call. The reranker
+    # is off, so CI never downloads the cross-encoder.
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JOBLER_RERANKER_ENABLED", "false")
+    monkeypatch.delenv("JOBLER_SHORTLIST_SIZE", raising=False)
     app = create_app()
 
     with TestClient(app):
@@ -42,3 +50,22 @@ def test_the_lifespan_builds_every_service(tmp_path: Path, monkeypatch: pytest.M
         assert isinstance(state.original_cv_store, DirectoryOriginalCvStore)
         assert isinstance(state.profile_extractor, LlmProfileExtractor)
         assert isinstance(state.profile_store, PostgresProfileStore)
+        ranking_services = state.ranking_services
+        assert isinstance(ranking_services.embedder, LangChainEmbedder)
+        assert isinstance(ranking_services.reranker, OrderKeepingReranker)
+        assert isinstance(ranking_services.judge, LlmJudge)
+        assert ranking_services.shortlist_size == 40
+
+
+@pytest.mark.models
+def test_an_enabled_reranker_is_the_cross_encoder_behind_a_score_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("JOBLER_RERANKER_ENABLED", raising=False)
+    app = create_app()
+
+    with TestClient(app):
+        reranker = app.state.ranking_services.reranker
+        assert isinstance(reranker, CachingReranker)
+        assert isinstance(reranker._inner, CrossEncoderReranker)  # noqa: SLF001

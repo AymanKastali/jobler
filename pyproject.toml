@@ -117,7 +117,7 @@ addopts = [
 ]
 markers = [
     "ollama: needs a running Ollama with the configured models; CI skips it",
-    "models: needs Docling's layout models, downloaded on first use; CI skips it",
+    "models: needs downloaded models (Docling layout, the reranker), fetched on first use; CI skips it",
     "postgres: needs JOBLER_TEST_DATABASE_URL (a *_test database); skipped without it",
 ]
 asyncio_mode = "auto"
@@ -170,8 +170,11 @@ type = "protected"
 protected_modules = ["httpx"]
 allowed_importers = [
     "jobler.infrastructure.http_client",
-    # Exception types only: a timeout reaches it as an httpx error.
+    # Exception types only: an unreachable model server reaches the wrappers as an httpx error.
+    "jobler.infrastructure.model_server_errors",
+    # The transport each wrapper owns and closes.
     "jobler.infrastructure.langchain_structured_llm",
+    "jobler.infrastructure.langchain_embedder",
 ]
 
 # The database lives behind the Job Store Protocol, so SQL stays in the store and its engine.
@@ -186,6 +189,21 @@ allowed_importers = [
     "jobler.contexts.candidate.postgres_profile_store",
     "jobler.infrastructure.postgres_llm_cache",
 ]
+
+# Embeddings live behind the Job Store Protocol, so only the Postgres store names pgvector's type.
+# The migrations import it too, but they sit outside the package.
+[[tool.importlinter.contracts]]
+name = "Only the Postgres Job Store imports pgvector"
+type = "protected"
+protected_modules = ["pgvector"]
+allowed_importers = ["jobler.contexts.job_discovery.postgres_job_store"]
+
+# The cross-encoder lives behind the Reranker Protocol, so the Matching context never depends on it.
+[[tool.importlinter.contracts]]
+name = "Only the cross-encoder reranker imports sentence-transformers"
+type = "protected"
+protected_modules = ["sentence_transformers"]
+allowed_importers = ["jobler.contexts.matching.cross_encoder_reranker"]
 
 # FastAPI stays in the API, so the core never depends on its web framework.
 # Starlette is not listed: no module imports it, and import-linter refuses a module it cannot see.
@@ -202,14 +220,19 @@ type = "protected"
 protected_modules = ["docling"]
 allowed_importers = ["jobler.contexts.candidate.docling_cv_converter"]
 
-# Every LLM call goes through the Structured LLM Protocol, so only its LangChain wrapper names a
-# provider or a LangChain type. langchain_ollama is not listed: no module imports it,
-# init_chat_model loads it from the provider name.
+# Every LLM call goes through the Structured LLM Protocol and every embedding through the Embedder
+# Protocol, so only their LangChain wrappers name a provider or a LangChain type. langchain_ollama
+# is not listed: no module imports it, init_chat_model and init_embeddings load it by name.
 [[tool.importlinter.contracts]]
-name = "Only the LangChain wrapper imports LangChain and Ollama"
+name = "Only the LangChain wrappers import LangChain and Ollama"
 type = "protected"
 protected_modules = ["langchain", "langchain_core", "ollama"]
-allowed_importers = ["jobler.infrastructure.langchain_structured_llm"]
+allowed_importers = [
+    "jobler.infrastructure.langchain_structured_llm",
+    "jobler.infrastructure.langchain_embedder",
+    # Ollama's exception type only.
+    "jobler.infrastructure.model_server_errors",
+]
 
 # Settings are read in one place, so every other module receives plain values.
 [[tool.importlinter.contracts]]

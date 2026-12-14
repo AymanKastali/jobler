@@ -8,14 +8,32 @@ from collections.abc import Callable
 from dataclasses import astuple
 from datetime import UTC, datetime, timedelta, timezone
 
-from jobler.contexts.job_discovery.job_store import JobStore
+import pytest
+
+from jobler.contexts.job_discovery.job_store import EMBEDDING_DIMENSIONS, JobStore, RetrievalQuery
 from jobler.contexts.job_discovery.listing import Listing
+from jobler.infrastructure.embedder import Embedding
 
 type MakeListing = Callable[..., Listing]
 
 SEEN_AT = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 UNSEEN_FOR = timedelta(days=30)
+MODEL = "qwen3-embedding:0.6b"
+EXPIRED = NOW - timedelta(days=1)
+
+
+def axis(index: int) -> Embedding:
+    """A unit vector along one axis, so cosine distances are exact."""
+    return tuple(1.0 if position == index else 0.0 for position in range(EMBEDDING_DIMENSIONS))
+
+
+def between_axes(first: int, second: int) -> Embedding:
+    """A unit vector halfway between two axes."""
+    half = 0.5**0.5
+    return tuple(
+        half if position in {first, second} else 0.0 for position in range(EMBEDDING_DIMENSIONS)
+    )
 
 
 class JobStoreContract:
@@ -125,3 +143,170 @@ class JobStoreContract:
         [stored] = await job_store.list_jobs(NOW)
 
         assert stored.job.listings[0].expires_at is None
+
+    async def test_a_new_job_needs_embedding(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings([make_listing()], SEEN_AT)
+
+        to_embed = await job_store.jobs_to_embed(MODEL, NOW)
+
+        assert [each.id for each in to_embed] == [stored.id]
+
+    async def test_a_job_embedded_by_this_model_with_unchanged_text_needs_none(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings([make_listing()], SEEN_AT)
+        await job_store.save_embedding(stored, MODEL, axis(0))
+
+        assert await job_store.jobs_to_embed(MODEL, NOW) == ()
+
+    async def test_a_job_embedded_by_another_model_needs_embedding(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings([make_listing()], SEEN_AT)
+        await job_store.save_embedding(stored, "old-model", axis(0))
+
+        to_embed = await job_store.jobs_to_embed(MODEL, NOW)
+
+        assert [each.id for each in to_embed] == [stored.id]
+
+    async def test_a_job_whose_listing_text_was_edited_needs_embedding(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings([make_listing()], SEEN_AT)
+        await job_store.save_embedding(stored, MODEL, axis(0))
+        await job_store.save_listings([make_listing(description="Build APIs in Go.")], NOW)
+
+        to_embed = await job_store.jobs_to_embed(MODEL, NOW)
+
+        assert [each.id for each in to_embed] == [stored.id]
+        assert to_embed[0].job.description == "Build APIs in Go."
+
+    async def test_an_embedding_of_text_edited_meanwhile_leaves_the_job_needing_one(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [before_the_edit] = await job_store.save_listings([make_listing()], SEEN_AT)
+        await job_store.save_listings([make_listing(description="Build APIs in Go.")], NOW)
+        await job_store.save_embedding(before_the_edit, MODEL, axis(0))
+
+        to_embed = await job_store.jobs_to_embed(MODEL, NOW)
+
+        assert [each.id for each in to_embed] == [before_the_edit.id]
+
+    async def test_a_phrase_with_quotes_inside_still_matches(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings(
+            [make_listing(title="Senior Rockstar Dev")], SEEN_AT
+        )
+
+        retrieved = await job_store.retrieve(
+            RetrievalQuery(('Senior "Rockstar" Dev',), axis(0)), NOW, 10
+        )
+
+        assert [each.id for each in retrieved] == [stored.id]
+
+    async def test_an_expired_job_never_needs_embedding(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        await job_store.save_listings([make_listing(expires_at=EXPIRED)], SEEN_AT)
+
+        assert await job_store.jobs_to_embed(MODEL, NOW) == ()
+
+    async def test_an_embedding_of_the_wrong_length_is_refused(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings([make_listing()], SEEN_AT)
+
+        with pytest.raises(ValueError, match="1024"):
+            await job_store.save_embedding(stored, MODEL, (1.0, 0.0))
+
+    async def test_a_job_sharing_the_keyword_terms_outranks_one_sharing_none(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        florist, python = await job_store.save_listings(
+            [
+                make_listing(source_job_id="florist", title="Florist", description="Flowers."),
+                make_listing(source_job_id="python", title="Python Developer"),
+            ],
+            SEEN_AT,
+        )
+
+        retrieved = await job_store.retrieve(RetrievalQuery(("Python",), axis(0)), NOW, 10)
+
+        assert [each.id for each in retrieved] == [python.id]
+        assert florist.id not in {each.id for each in retrieved}
+
+    async def test_the_job_nearest_the_query_vector_comes_first(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        farther, nearer = await job_store.save_listings(
+            [make_listing(source_job_id="farther"), make_listing(source_job_id="nearer")], SEEN_AT
+        )
+        await job_store.save_embedding(farther, MODEL, axis(1))
+        await job_store.save_embedding(nearer, MODEL, axis(0))
+
+        retrieved = await job_store.retrieve(RetrievalQuery(("Haskell",), axis(0)), NOW, 10)
+
+        assert [each.id for each in retrieved] == [nearer.id, farther.id]
+
+    async def test_a_job_first_in_both_arms_outranks_jobs_first_in_one(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        keyword_only, both, vector_only = await job_store.save_listings(
+            [
+                make_listing(source_job_id="b", title="Python Developer"),
+                make_listing(source_job_id="a", title="Python Developer"),
+                make_listing(source_job_id="c", title="Florist", description="Flowers."),
+            ],
+            SEEN_AT,
+        )
+        await job_store.save_embedding(keyword_only, MODEL, axis(1))
+        await job_store.save_embedding(both, MODEL, axis(0))
+        await job_store.save_embedding(vector_only, MODEL, between_axes(0, 1))
+
+        retrieved = await job_store.retrieve(RetrievalQuery(("Python",), axis(0)), NOW, 10)
+
+        assert retrieved[0].id == both.id
+
+    async def test_a_job_with_no_embedding_is_still_found_by_keyword(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [stored] = await job_store.save_listings([make_listing(title="Python Developer")], SEEN_AT)
+
+        retrieved = await job_store.retrieve(RetrievalQuery(("Python",), axis(0)), NOW, 10)
+
+        assert [each.id for each in retrieved] == [stored.id]
+
+    async def test_expired_jobs_are_never_retrieved(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [expired] = await job_store.save_listings(
+            [make_listing(title="Python Developer", expires_at=EXPIRED)], SEEN_AT
+        )
+        await job_store.save_embedding(expired, MODEL, axis(0))
+
+        assert await job_store.retrieve(RetrievalQuery(("Python",), axis(0)), NOW, 10) == ()
+
+    async def test_retrieve_honours_the_limit(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        await job_store.save_listings(
+            [make_listing(source_job_id=job_id, title="Python Developer") for job_id in "abc"],
+            SEEN_AT,
+        )
+
+        retrieved = await job_store.retrieve(RetrievalQuery(("Python",), axis(0)), NOW, 2)
+
+        assert len(retrieved) == 2
+
+    async def test_a_keyword_query_with_symbols_runs(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        await job_store.save_listings([make_listing(title="C++ Developer")], SEEN_AT)
+        query = RetrievalQuery(("C++", "C#", 'Senior "Rockstar" Dev'), axis(0))
+
+        retrieved = await job_store.retrieve(query, NOW, 10)
+
+        assert len(retrieved) <= 1

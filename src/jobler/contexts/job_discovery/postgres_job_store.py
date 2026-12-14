@@ -1,32 +1,105 @@
 """The Postgres Job Store: Jobs and their Listings in two tables, translated to domain objects here.
 
-Nothing outside this module sees a row type.
+Nothing outside this module sees a row type. Hybrid Retrieval is one SQL query: a full-text ranking
+over each Listing's search vector and a pgvector ranking over each Job's embedding, fused with
+reciprocal rank fusion.
 """
 
 from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import datetime, timedelta
+from typing import Any, cast
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Column,
+    Computed,
     Identity,
+    Index,
     Integer,
+    Text,
     UniqueConstraint,
+    bindparam,
     or_,
+    text,
 )
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import TSVECTOR, insert
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.orm import QueryableAttribute, defer
 from sqlmodel import Field, SQLModel, col, delete, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel.sql.expression import SelectOfScalar
+from sqlmodel.sql.expression import Select, SelectOfScalar
 
 from jobler.contexts.job_discovery.job import Job
-from jobler.contexts.job_discovery.job_store import StoredJob
+from jobler.contexts.job_discovery.job_store import (
+    EMBEDDING_DIMENSIONS,
+    RETRIEVAL_ARM_SIZE,
+    RRF_K,
+    RetrievalQuery,
+    StoredJob,
+    job_text_sha256,
+    refuse_wrong_dimensions,
+)
 from jobler.contexts.job_discovery.listing import Listing
 from jobler.infrastructure.database import UtcDateTime
+from jobler.infrastructure.embedder import Embedding
 
 _LISTING_IDENTITY_CONSTRAINT = "uq_listings_source_job"
 _LISTING_IDENTITY_COLUMNS = ("source", "source_job_id")
+
+# The title weighs more than the description; the english configuration drops HTML tags. Migration
+# 0003 repeats this text, because migrations never import the application.
+_SEARCH_VECTOR_EXPRESSION = (
+    "setweight(to_tsvector('english', title), 'A') || "
+    "setweight(to_tsvector('english', description), 'B')"
+)
+
+# websearch_to_tsquery reads quoted phrases joined by OR; a quote inside one would end it early.
+_PHRASE_SEPARATOR = " OR "
+
+# An HNSW scan returns at most hnsw.ef_search rows (pgvector's default is 40), so the vector
+# ranking raises it to its own size, for the retrieval's transaction only.
+_WIDEN_VECTOR_SCAN = text(f"SET LOCAL hnsw.ef_search = {RETRIEVAL_ARM_SIZE}")
+
+# The GIN index serves the keyword ranking. The HNSW index serves the vector ranking only while
+# nothing but the distance orders and filters the jobs table, so liveness is checked on the nearest
+# Jobs it returns; a Search deletes expired Jobs before it ranks, so that check rarely drops one.
+# The fusion then sums 1 / (rrf_k + rank) over the rankings a Job appears in.
+_HYBRID_RETRIEVAL = text("""
+    WITH live_jobs AS (
+        SELECT DISTINCT job_id FROM listings
+        WHERE expires_at IS NULL OR expires_at > :now
+    ),
+    keyword_hits AS (
+        SELECT listings.job_id, ts_rank_cd(listings.search_vector, keyword_query) AS keyword_score
+        FROM listings, websearch_to_tsquery('english', :keyword_query) AS keyword_query
+        WHERE listings.search_vector @@ keyword_query
+          AND listings.job_id IN (SELECT job_id FROM live_jobs)
+        ORDER BY keyword_score DESC, listings.job_id
+        LIMIT :arm_size
+    ),
+    keyword_ranking AS (
+        SELECT job_id, row_number() OVER (ORDER BY keyword_score DESC, job_id) AS rank
+        FROM keyword_hits
+    ),
+    nearest_jobs AS (
+        SELECT id AS job_id, embedding <=> :embedding AS distance
+        FROM jobs
+        WHERE embedding IS NOT NULL
+        ORDER BY distance
+        LIMIT :arm_size
+    ),
+    vector_ranking AS (
+        SELECT job_id, row_number() OVER (ORDER BY distance, job_id) AS rank
+        FROM nearest_jobs
+        WHERE job_id IN (SELECT job_id FROM live_jobs)
+    )
+    SELECT job_id, sum(1.0 / (:rrf_k + rank)) AS fused_score
+    FROM (SELECT * FROM keyword_ranking UNION ALL SELECT * FROM vector_ranking) AS rankings
+    GROUP BY job_id
+    ORDER BY fused_score DESC, job_id
+    LIMIT :limit
+""").bindparams(bindparam("embedding", type_=Vector(EMBEDDING_DIMENSIONS)))
 
 
 class PostgresJobStore:
@@ -49,8 +122,7 @@ class PostgresJobStore:
     async def list_jobs(self, now: datetime) -> tuple[StoredJob, ...]:
         live_job_ids = _live_job_ids(now)
         newest_first = (
-            select(_JobRow, _ListingRow)
-            .join(_ListingRow)
+            _job_and_listing_rows()
             .where(col(_JobRow.id).in_(live_job_ids))
             .order_by(col(_ListingRow.posted_at).desc(), col(_JobRow.id), col(_ListingRow.id))
         )
@@ -72,6 +144,76 @@ class PostgresJobStore:
             result = await session.exec(delete_returning_ids)
             deleted_ids = result.all()
         return len(deleted_ids)
+
+    async def jobs_to_embed(self, model: str, now: datetime) -> tuple[StoredJob, ...]:
+        live_jobs_by_id = (
+            _job_and_listing_rows()
+            .where(col(_JobRow.id).in_(_live_job_ids(now)))
+            .order_by(col(_JobRow.id), col(_ListingRow.id))
+        )
+        async with self._session_factory() as session:
+            result = await session.exec(live_jobs_by_id)
+            rows = result.all()
+        # The fingerprint is of the domain's Job text, which SQL cannot compute, so it is compared
+        # here.
+        job_rows_by_id = {job_row.id: job_row for job_row, _listing_row in rows}
+        return tuple(
+            stored
+            for stored in _stored_jobs_from(rows)
+            if _needs_embedding(job_rows_by_id[stored.id], stored.job, model)
+        )
+
+    async def save_embedding(self, embedded: StoredJob, model: str, embedding: Embedding) -> None:
+        refuse_wrong_dimensions(embedding)
+        # A Job deleted meanwhile has no row left, so the update changes nothing.
+        keep_embedding = (
+            update(_JobRow)
+            .where(col(_JobRow.id) == embedded.id)
+            .values(
+                embedding=list(embedding),
+                embedding_model=model,
+                embedded_text_sha256=job_text_sha256(embedded.job),
+            )
+        )
+        async with self._session_factory() as session, session.begin():
+            await session.exec(keep_embedding)
+
+    async def retrieve(
+        self, query: RetrievalQuery, now: datetime, limit: int
+    ) -> tuple[StoredJob, ...]:
+        retrieval_parameters = {
+            "now": now,
+            "keyword_query": _websearch_query(query.keyword_phrases),
+            "embedding": list(query.embedding),
+            "arm_size": RETRIEVAL_ARM_SIZE,
+            "rrf_k": RRF_K,
+            "limit": limit,
+        }
+        async with self._session_factory() as session, session.begin():
+            # The raw SQL runs on the session's connection, inside the same transaction.
+            connection = await session.connection()
+            await connection.execute(_WIDEN_VECTOR_SCAN)
+            fused = await connection.execute(_HYBRID_RETRIEVAL, retrieval_parameters)
+            best_first_ids = [row.job_id for row in fused.all()]
+            retrieved_jobs = (
+                _job_and_listing_rows()
+                .where(col(_JobRow.id).in_(best_first_ids))
+                .order_by(col(_JobRow.id), col(_ListingRow.id))
+            )
+            result = await session.exec(retrieved_jobs)
+            rows = result.all()
+        stored_by_id = {stored.id: stored for stored in _stored_jobs_from(rows)}
+        return tuple(stored_by_id[job_id] for job_id in best_first_ids)
+
+
+def _websearch_query(keyword_phrases: Sequence[str]) -> str:
+    """The phrases quoted and joined by OR, any of which may match."""
+    quoted_phrases = (f'"{_without_quotes(phrase)}"' for phrase in keyword_phrases)
+    return _PHRASE_SEPARATOR.join(quoted_phrases)
+
+
+def _without_quotes(phrase: str) -> str:
+    return " ".join(phrase.replace('"', " ").split())
 
 
 def _identity_of(listing: Listing) -> tuple[str, str]:
@@ -130,6 +272,23 @@ async def _mark_job_seen(session: AsyncSession, job_id: int, seen_at: datetime) 
     return result.scalar_one()
 
 
+def _job_and_listing_rows() -> Select[_JobRow, _ListingRow]:
+    """Each Job joined to its Listings.
+
+    The embedding and the search vector are only written and searched in SQL, so they are never
+    loaded.
+    """
+    unread_columns = (_JobRow.embedding, _ListingRow.search_vector)
+    never_loaded = (defer(cast("QueryableAttribute[Any]", column)) for column in unread_columns)
+    return select(_JobRow, _ListingRow).join(_ListingRow).options(*never_loaded)
+
+
+def _needs_embedding(job_row: _JobRow, job: Job, model: str) -> bool:
+    is_by_another_model = job_row.embedding_model != model
+    text_was_edited = job_row.embedded_text_sha256 != job_text_sha256(job)
+    return is_by_another_model or text_was_edited
+
+
 def _live_job_ids(now: datetime) -> SelectOfScalar[int]:
     """The IDs of Jobs with at least one Listing that has not expired by now."""
     never_expires = col(_ListingRow.expires_at).is_(None)
@@ -171,16 +330,31 @@ def _listing_from(row: _ListingRow) -> Listing:
 
 class _JobRow(SQLModel, table=True):
     __tablename__ = "jobs"
+    __table_args__ = (
+        Index(
+            "ix_jobs_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
 
     id: int = Field(sa_column=Column(Integer, Identity(), primary_key=True))
     first_seen_at: datetime = Field(sa_type=UtcDateTime)
     last_seen_at: datetime = Field(sa_type=UtcDateTime)
+    embedding: list[float] | None = Field(
+        default=None, sa_column=Column(Vector(EMBEDDING_DIMENSIONS), nullable=True)
+    )
+    embedding_model: str | None = Field(default=None, sa_type=Text)
+    # The fingerprint of the Job text the embedding was made from.
+    embedded_text_sha256: str | None = Field(default=None, sa_type=Text)
 
 
 class _ListingRow(SQLModel, table=True):
     __tablename__ = "listings"
     __table_args__ = (
         UniqueConstraint(*_LISTING_IDENTITY_COLUMNS, name=_LISTING_IDENTITY_CONSTRAINT),
+        Index("ix_listings_search_vector", "search_vector", postgresql_using="gin"),
     )
 
     id: int = Field(sa_column=Column(Integer, Identity(), primary_key=True))
@@ -194,3 +368,7 @@ class _ListingRow(SQLModel, table=True):
     url: str
     posted_at: datetime = Field(sa_type=UtcDateTime)
     expires_at: datetime | None = Field(default=None, sa_type=UtcDateTime)
+    search_vector: str | None = Field(
+        default=None,
+        sa_column=Column(TSVECTOR, Computed(_SEARCH_VECTOR_EXPRESSION, persisted=True)),
+    )
