@@ -46,7 +46,7 @@ A Search plans its own queries from the Profile, honours the Candidate's Filters
 
 | Status | Spec | Plan | PR |
 |---|---|---|---|
-| building | [milestone 4](superpowers/specs/2026-12-14-milestone-4-search-graph-design.md) | [milestone 4](superpowers/plans/2026-12-14-milestone-4-search-graph.md) | [#10](https://github.com/AymanKastali/jobler/pull/10) |
+| done | [milestone 4](superpowers/specs/2026-12-14-milestone-4-search-graph-design.md) | [milestone 4](superpowers/plans/2026-12-14-milestone-4-search-graph.md) | [#10](https://github.com/AymanKastali/jobler/pull/10) |
 
 ## Later milestones
 
