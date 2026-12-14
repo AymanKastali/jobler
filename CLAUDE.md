@@ -6,6 +6,7 @@ A local-first job search tool that searches legal job sources for the Candidate,
 
 - `CONTEXT.md`: the domain language. Name modules, classes, functions and tests with its terms; update it when a new concept appears.
 - `docs/superpowers/specs/2026-12-14-jobler-design.md`: scope, goals, anti-goals and the reasons behind each decision. Check it before adding a feature, Source or dependency; a change of stack or scope updates that doc in the same change.
+- `docs/roadmap.md`: the milestones and their steps. Each step gets its own spec, plan and pull request; update the step's row as it moves.
 - `docs/adr/`: decisions that are hard to reverse and the reasons for them. `0001` records the tech stack and what it replaced. A new decision of that kind gets the next numbered ADR.
 - `.archify/`: Archify diagrams of the architecture, search graph, CV grounding flow, application lifecycle and data model. Each folder holds the rendered HTML and its editable `candidate.json`. When a change alters what a diagram shows, update its candidate JSON and re-run `archify finalize` in the same change.
 
