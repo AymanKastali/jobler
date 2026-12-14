@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="JOBLER_", env_file=".env", extra="ignore")
 
-    # The default is the Postgres that docker-compose.yml starts on this machine.
+    # The default is the Postgres that compose.yaml starts on this machine.
     database_url: str = "postgresql+psycopg://jobler:jobler@localhost:5432/jobler"
 
     # Where the Candidate's files are kept; git ignores it.

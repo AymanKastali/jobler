@@ -48,6 +48,14 @@ A Search plans its own queries from the Profile, honours the Candidate's Filters
 |---|---|---|---|
 | done | [milestone 4](superpowers/specs/2026-12-14-milestone-4-search-graph-design.md) | [milestone 4](superpowers/plans/2026-12-14-milestone-4-search-graph.md) | [#10](https://github.com/AymanKastali/jobler/pull/10) |
 
+## Dockerize the whole project
+
+Before milestone 5, at the owner's request. One `make up` from a fresh clone builds the Jobler image and starts everything: Postgres, the migrations, Ollama on the GPU with its models, the API and Langfuse ([ADR 0002](adr/0002-every-service-in-docker-compose.md)).
+
+| Status | Spec | Plan | PR |
+|---|---|---|---|
+| building | [dockerize](superpowers/specs/2026-12-14-dockerize-the-whole-project-design.md) | [dockerize](superpowers/plans/2026-12-14-dockerize-the-whole-project.md) | |
+
 ## Later milestones
 
 | # | Milestone | Design |

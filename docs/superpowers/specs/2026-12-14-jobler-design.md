@@ -64,12 +64,12 @@ Today there is one user (the owner). Any developer must be able to clone the rep
   - A **Streamlit** UI that talks to the API over HTTP only.
   - An **MCP server** and a **CLI** over the same core.
   - A web frontend can later replace Streamlit without touching the core or the API.
-- **Local LLM:** Ollama on the host serving `qwen3.5:9b` (the owner's machine: RTX 4070 Laptop 8 GB VRAM, 30 GB RAM, i7-13620H).
+- **Local LLM:** Ollama in Docker Compose on the GPU serving `qwen3.5:9b` (the owner's machine: RTX 4070 Laptop 8 GB VRAM, 30 GB RAM, i7-13620H).
   - Model names and the provider are set in env vars, so weaker machines can use smaller models and a vLLM server can replace Ollama (§9).
   - **Qwen3.5 thinking mode stays off** (`reasoning=False`); `/no_think` prompt tags no longer work on Qwen3.5. This was learned in Archon.
 - **8 GB VRAM:** the 9B model fills the GPU. The embedder runs in Ollama next to it. The reranker, the injection scanner and Docling run on CPU by default; the device is a setting, never hard-coded.
 - **Embeddings:** `qwen3-embedding:0.6b` via Ollama. It handles long job descriptions (about 32K context). Ollama's embed endpoint adds no instruction prefix, so Jobler adds the query instruction itself.
-- **Clone-and-run:** `git clone` → copy `.env.example` to `.env` and add keys → `ollama pull` two models → `docker compose up`. That starts PostgreSQL, Langfuse, the API and the UI. For development: `make install`, then `make api` / `make ui` against the Compose services. A source without a key is skipped with a visible notice, never an error.
+- **Clone-and-run:** `git clone` → copy `.env.example` to `.env` and add keys → `make up` (`docker compose up --build`). That starts PostgreSQL, the migrations, Ollama with its two models pulled, the API, Langfuse and (once the Streamlit milestone lands) the UI. The host needs only Docker and the NVIDIA Container Toolkit; an Ollama already on the host can serve instead ([ADR 0002](../../adr/0002-every-service-in-docker-compose.md)). For development: `make install`, then `make api` / `make ui` against the Compose services. A source without a key is skipped with a visible notice, never an error.
 - **CPU model dependencies:** PyTorch (CPU build, from PyTorch's CPU index) + sentence-transformers (reranker), transformers (injection scanner) and Docling download their models on first use; no manual step.
 - **Storage:** PostgreSQL with pgvector, in Docker. It holds app data, vectors, the full-text index and LangGraph checkpoints.
 - **Legal:** only sources that explicitly allow programmatic access. Honour each source's terms: visible attribution link, removal of expired jobs, rate limits, short-lived cache, no re-feeding to other aggregators.
@@ -163,7 +163,7 @@ On "Search now", the API starts the search graph as a background task, returns t
 
 | Problem | Piece | Tool |
 |---|---|---|
-| Run the model locally | LLM serving | Ollama (default, on the host). **vLLM** as a Compose profile for machines with more VRAM, reached through the same OpenAI-compatible interface. |
+| Run the model locally | LLM serving | Ollama (default, in Compose on the GPU). **vLLM** as a Compose profile for machines with more VRAM, reached through the same OpenAI-compatible interface. |
 | Get reliable, typed data from the LLM (CV extraction, query plans, Match, Claims, verdicts) | Structured output with validation and retries | LangChain chat models: `init_chat_model` (provider from settings) + `with_structured_output` on Pydantic schemas, retried on validation failure |
 | Multi-step workflows with loops, resumability and a human pause | Agent workflows | LangGraph: the search graph (§8) and the tailoring graph (§10), with the Postgres checkpointer and `interrupt` for Candidate review |
 | Rank thousands of jobs fast | Embeddings + hybrid retrieval | qwen3-embedding:0.6b, pgvector (HNSW), PostgreSQL full-text search, reciprocal rank fusion |
@@ -296,7 +296,7 @@ The engineering setup follows Archon's:
   - Streamlit never imports the core.
 - **Every outside service sits behind a `Protocol`:** Source Adapter, job store, embedder, reranker, injection scanner. Each interface has a contract test suite that every implementation must pass.
 - **Tests:** pytest, respx to fake Source HTTP calls, and a Postgres service container in CI for store tests. Tests never read `.env`.
-- **Docker Compose:** PostgreSQL (pgvector image), the Langfuse stack, the API and the UI, with an optional `vllm` profile. Every port is bound to localhost.
+- **Docker Compose (`compose.yaml`):** PostgreSQL (pgvector image), a one-shot migration service, Ollama and a one-shot model pull (the `ollama` profile, on by default in `.env.example`), the API and the UI on one multi-stage uv image (non-root, CPU-only PyTorch, no dev tools), and the Langfuse stack, with an optional `vllm` profile. Model weights live in named volumes, the Candidate's files in the bind-mounted `data/`. Every port is bound to localhost.
 - **README:**
   - What it is and why.
   - Architecture and graph diagrams.

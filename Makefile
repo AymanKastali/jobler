@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install hooks format lint security imports typecheck test test-local check audit migrate api up up-vllm down logs clean
+.PHONY: help install hooks format lint security imports typecheck test test-local check audit migrate api build data up services up-vllm down logs clean
 # pipefail: a failing step inside a pipeline (e.g. the audit's export) fails the recipe.
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -64,24 +64,36 @@ API_PORT ?= 8000
 # marked interrupted with reason shutdown.
 GRACEFUL_SHUTDOWN_SECONDS ?= 5
 
-api: ## Serve the API on http://localhost:$(API_PORT) (default 8000) with auto-reload (needs make up and make migrate)
+api: ## Serve the API from the host on http://localhost:$(API_PORT) with auto-reload (start the services with make services)
 	uv run uvicorn jobler.interfaces.api.app:create_app --factory --reload --host 127.0.0.1 --port $(API_PORT) \
 		--timeout-graceful-shutdown $(GRACEFUL_SHUTDOWN_SECONDS)
 
-up: ## Start Postgres (pgvector) and Langfuse in Docker; Langfuse is on http://localhost:3000
-	docker compose up --detach --wait
+build: ## Build the Jobler image the API and the migrations run on
+	docker compose build
 
-migrate: ## Apply the database migrations (needs make up)
+# Docker would create a missing bind-mount folder as root, so data/ is created here, owned by you.
+data:
+	mkdir -p data
+
+up: data ## Build and start the whole stack (Postgres, migrations, Ollama and its models, the API, Langfuse) and wait until it is healthy
+	docker compose up --build --detach --wait
+
+services: data ## Like make up, without the API container: for make api on the host
+	docker compose up --build --detach --wait --scale api=0
+
+migrate: ## Apply the database migrations from the host (make up already runs them in Docker)
 	uv run alembic upgrade head
 
-up-vllm: ## Also start the optional vLLM server on http://localhost:8001 by default (needs more than 8 GB VRAM)
-	docker compose --profile vllm up --detach --wait
+# --profile replaces COMPOSE_PROFILES instead of adding to it: vLLM serves the chat model and
+# Ollama keeps serving the embedder.
+up-vllm: data ## Also start the optional vLLM server on http://localhost:8001 by default (needs more than 8 GB VRAM)
+	docker compose --profile ollama --profile vllm up --build --detach --wait
 
-down: ## Stop the Docker services (data stays in their volumes)
-	docker compose --profile vllm down
+down: ## Stop every Docker service, whatever its profile (data stays in their volumes)
+	docker compose --profile '*' down
 
-logs: ## Follow the Docker services' logs
-	docker compose --profile vllm logs --follow
+logs: ## Follow every Docker service's logs
+	docker compose --profile '*' logs --follow
 
 clean: ## Remove caches and coverage output
 	rm -rf .pytest_cache .ruff_cache .import_linter_cache .deepeval .coverage htmlcov build dist

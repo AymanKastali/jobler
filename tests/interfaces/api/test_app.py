@@ -44,6 +44,7 @@ def test_create_app_serves_the_search_jobs_and_profile_routes() -> None:
         "/jobs",
         "/profile",
         "/profile/cv",
+        "/health",
     }
 
 

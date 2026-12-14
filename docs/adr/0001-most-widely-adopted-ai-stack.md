@@ -22,7 +22,7 @@ Jobler has one user and could run on SQLite with no Docker. It is also a portfol
 | Guardrails | Prompt-injection classifier (ProtectAI DeBERTa v3 v2 via transformers), PII masking of traces | none | Job descriptions are untrusted web text sent to the LLM; the CV must not leak into traces. |
 | API | FastAPI with SSE, FastMCP mounted in it; Streamlit as an HTTP client | Streamlit calling the core directly | Standard Python AI backend; a future frontend replaces Streamlit only. |
 | Prompt optimisation | DSPy GEPA (stretch goal) | none | Tunes the Judge prompt against the owner's Match Ratings. |
-| Running it | Docker Compose (Postgres, Langfuse, API, UI); Ollama on the host GPU | `uv sync` + `streamlit run` | The stack above needs services; Compose keeps setup to a few commands. |
+| Running it | Docker Compose (Postgres, Langfuse, API, UI, and Ollama on the GPU since ADR 0002) | `uv sync` + `streamlit run` | The stack above needs services; Compose keeps setup to a few commands. |
 | Engineering | Archon's setup: prek hooks as the single gate, import-linter, bandit, coverage gate, respx, structlog | uv + ruff + ty + pytest only | Enforces the architecture rules instead of only documenting them. |
 
 ## Considered and rejected

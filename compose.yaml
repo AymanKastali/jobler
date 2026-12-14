@@ -1,11 +1,27 @@
-# Backing services for Jobler: Postgres with pgvector, and the self-hosted Langfuse stack.
+# Every service Jobler runs on: Postgres with pgvector, the schema migrations, Ollama on the GPU with
+# its models, the API, and the self-hosted Langfuse stack.
 # Every port is bound to 127.0.0.1, this machine only, so the default passwords never face the
-# network; .env may set them. Ollama runs on the host, not here (it needs the GPU directly).
-#   make up          Postgres and Langfuse
+# network; .env sets them, and Compose reads .env for every ${...} below.
+#   make up          the whole stack (Ollama only with COMPOSE_PROFILES=ollama, as .env.example sets)
+#   make services    the same without the API container, for make api on the host
 #   make up-vllm     also vLLM, an opt-in OpenAI-compatible model server for GPUs with more
 #                    than 8 GB (the 9B model in bf16 needs about 20 GB; needs the NVIDIA runtime)
+# Ollama and vLLM need the NVIDIA Container Toolkit on the host to reach the GPU.
 # On its first start Langfuse creates a project whose keys are LANGFUSE_PUBLIC_KEY and
 # LANGFUSE_SECRET_KEY from .env.
+
+# The API and the migrations share one image, built from the Dockerfile.
+x-jobler-image: &jobler-image
+  image: jobler:local
+  build:
+    context: .
+    args:
+      JOBLER_UID: ${CONTAINER_UID:-1000}
+
+x-jobler-database-url: &jobler-database-url
+  JOBLER_DATABASE_URL: postgresql+psycopg://jobler:${POSTGRES_PASSWORD:-jobler}@postgres:5432/jobler
+
+x-ollama-image: &ollama-image docker.io/ollama/ollama:0.40.22
 
 x-langfuse-env: &langfuse-env
   NEXTAUTH_URL: http://localhost:${LANGFUSE_PORT:-3000}
@@ -67,6 +83,95 @@ services:
       interval: 3s
       timeout: 3s
       retries: 10
+
+  # One-shot: brings the schema to the latest migration, then exits. The API never migrates on its
+  # own start, so a schema change stays a step that shows in the logs.
+  migrate:
+    <<: *jobler-image
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *jobler-database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ollama:
+    image: *ollama-image
+    profiles: [ollama]
+    restart: unless-stopped
+    environment:
+      # The Candidate's CV and Jobs stay on this machine: no remote models, no web search.
+      OLLAMA_NO_CLOUD: "1"
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # One-shot: pulls the chat model and the embedder into the ollama_models volume, then exits. A
+  # model already pulled is only checked, so later starts are quick. The fallback names repeat
+  # the defaults in src/jobler/settings.py; keep the two in step.
+  ollama-models:
+    image: *ollama-image
+    profiles: [ollama]
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        ollama pull ${JOBLER_LLM_MODEL:-qwen3.5:9b}
+        && ollama pull ${JOBLER_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  api:
+    <<: *jobler-image
+    restart: unless-stopped
+    init: true
+    # The whole of .env reaches the container, and Settings reads only its JOBLER_* keys;
+    # `environment` then replaces the addresses that differ inside the Compose network.
+    # LANGFUSE_BASE_URL will need the same treatment when the tracing milestone wires Langfuse.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *jobler-database-url
+      JOBLER_LLM_BASE_URL: ${LLM_BASE_URL_IN_DOCKER:-http://ollama:11434}
+      JOBLER_EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL_IN_DOCKER:-http://ollama:11434}
+      JOBLER_DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      # The Candidate's files, in the same git-ignored data/ folder host development uses.
+      - ./data:/app/data
+      # The reranker and Docling's layout models, downloaded once on the first start.
+      - model_cache:/home/jobler/.cache
+    extra_hosts:
+      # Reaches an Ollama running on the host instead of in Compose.
+      - host.docker.internal:host-gateway
+    # Longer than the image's UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN (5 seconds), so the API has time
+    # to mark a running Search interrupted.
+    stop_grace_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      ollama-models:
+        condition: service_completed_successfully
+        required: false
 
   langfuse-web:
     image: docker.io/langfuse/langfuse:4.95
@@ -169,6 +274,8 @@ services:
 
 volumes:
   postgres_data: {}
+  ollama_models: {}
+  model_cache: {}
   clickhouse_data: {}
   clickhouse_logs: {}
   minio_data: {}

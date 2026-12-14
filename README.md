@@ -62,17 +62,30 @@ Jobler uses the most widely adopted AI-engineering stack of 2026, and each tool 
 | Interfaces | FastAPI, FastMCP, Streamlit |
 | Engineering | Python 3.14, uv, ruff, ty, pytest, import-linter, bandit, prek, Docker Compose |
 
-## Development setup
+## Running it
 
-You need [uv](https://docs.astral.sh/uv/), Docker with Compose, and [Ollama](https://ollama.com/) on the host.
+You need Docker with Compose and, for Ollama on the GPU, the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-make install         # Python 3.14, every dependency group and the git hooks
 cp .env.example .env # then fill in the passwords and keys
-make up              # Postgres (pgvector) and Langfuse in Docker
+make up              # build and start everything, and wait until it is healthy
 ```
 
-Langfuse then runs on <http://localhost:3000>. If port 3000 is taken, set `LANGFUSE_PORT` in `.env`. `make up-vllm` also starts a vLLM server (needs more than 8 GB of VRAM).
+`make up` starts Postgres, runs the migrations, starts Ollama on the GPU and pulls its two models, then starts the API on <http://localhost:8000> and Langfuse on <http://localhost:3000>. The first start downloads about 9 GB of models into Docker volumes; later starts reuse them. Your CVs stay in the git-ignored `data/` folder.
+
+- A port is taken: set `API_PORT`, `OLLAMA_PORT` or `LANGFUSE_PORT` in `.env`.
+- Ollama already on the host: empty `COMPOSE_PROFILES` in `.env` and set both `*_BASE_URL_IN_DOCKER` to `http://host.docker.internal:11434`. Never run both, since they share the 8 GB GPU.
+- `make up-vllm` also starts a vLLM server (needs more than 8 GB of VRAM).
+
+## Development setup
+
+You also need [uv](https://docs.astral.sh/uv/). The code runs on the host with hot reload, against the services in Docker.
+
+```bash
+make install  # Python 3.14, every dependency group and the git hooks
+make services # every service but the API container
+make api      # the API with auto-reload (make migrate after a new migration)
+```
 
 | Target | What it does |
 |---|---|
@@ -81,6 +94,7 @@ Langfuse then runs on <http://localhost:3000>. If port 3000 is taken, set `LANGF
 | `make typecheck` | Type-check with ty |
 | `make test` | Unit tests with an 80% coverage gate |
 | `make audit` | Scan the locked dependencies for known vulnerabilities |
+| `make up` / `make build` | Build and start the whole stack, or only rebuild the Jobler image |
 | `make down` / `make logs` | Stop the services, or follow their logs |
 
 `make help` lists them all.
@@ -96,6 +110,8 @@ src/jobler/       the core package (UI-free) and its interfaces
 tests/            unit, contract and store tests (none yet)
 docs/             the design and the architecture decision records
 .archify/         diagrams: rendered HTML and their editable JSON
+Dockerfile        the Jobler image (API and migrations)
+compose.yaml      every service, started with make up
 docker/           service setup for Docker Compose
 CONTEXT.md        the domain language used in code, tests and docs
 ```
