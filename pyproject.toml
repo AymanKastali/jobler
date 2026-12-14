@@ -90,6 +90,9 @@ ignore = [
     "ISC001", # conflicts with the formatter
     "CPY",    # no per-file copyright headers
     "RET504", # a result is named before it is returned, so its meaning reads at a glance
+    "TC001",  # PEP 649 makes annotations lazy, so an import used only in them
+    "TC002",  # needs no TYPE_CHECKING block: plain imports read better
+    "TC003",
 ]
 
 [tool.ruff.lint.per-file-ignores]
