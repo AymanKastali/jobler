@@ -1,0 +1,73 @@
+.DEFAULT_GOAL := help
+.PHONY: help install hooks format lint security imports typecheck test check audit up up-vllm down logs clean
+# pipefail: a failing step inside a pipeline (e.g. the audit's export) fails the recipe.
+SHELL := bash
+.SHELLFLAGS := -euo pipefail -c
+
+help: ## List the available targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
+
+install: hooks ## Install Python 3.14, every dependency group and the git hooks
+	uv sync --all-groups
+
+hooks: ## Install the git hooks only
+	uv run prek install
+
+format: ## Format and auto-fix lint issues
+	uv run ruff format .
+	uv run ruff check --fix .
+
+lint: security imports ## Check formatting, lint rules, security lint and dependency direction without changing files
+	uv run ruff format --check .
+	uv run ruff check .
+
+security: ## Security lint of the source with bandit
+	uv run --quiet bandit --quiet -r src/
+
+imports: ## Check the dependency-direction contracts with import-linter
+	uv run --quiet lint-imports
+
+typecheck: ## Type-check the source with ty
+	uv run --quiet ty check src/
+
+# The coverage gate fails a run with no tests, so the target passes until the first test lands.
+test: ## Run the unit tests with coverage (skips tests that need Ollama or Postgres)
+	@if [ -z "$$(find tests -name 'test_*.py' -print -quit)" ]; then \
+		echo "test: no tests yet"; \
+	else \
+		uv run pytest -m "not ollama and not postgres"; \
+	fi
+
+check: ## Every hook on all files, commit and push stages: exactly what CI runs
+	uv run prek run --all-files --show-diff-on-failure --hook-stage pre-commit
+	uv run prek run --all-files --show-diff-on-failure --hook-stage pre-push
+
+# The audit is the one check that asks the network (PyPI's vulnerability data). PyPI sometimes
+# answers slowly, so each request may wait longer than pip-audit's 15-second default, and a failed
+# run is tried once more before the audit fails. PyPI does not know the CPU builds of torch and
+# torchvision ("2.15.0+cpu"), so the audit checks the same upstream version without the label
+# (which drops the hashes; --no-deps is safe because the export already lists every package).
+AUDIT_TIMEOUT_SECONDS := 60
+AUDIT_COMMAND := uv export --locked --all-groups --no-emit-project --no-hashes --format requirements.txt \
+	| sed "s/+cpu//" \
+	| uvx pip-audit@2.10.1 --strict --disable-pip --no-deps --timeout $(AUDIT_TIMEOUT_SECONDS) --requirement /dev/stdin
+
+audit: ## Scan the locked dependencies for known vulnerabilities (retried once if PyPI fails)
+	$(AUDIT_COMMAND) \
+		|| { echo "audit: failed (vulnerability found or PyPI unreachable); running once more"; $(AUDIT_COMMAND); }
+
+up: ## Start Postgres (pgvector) and Langfuse in Docker; Langfuse is on http://localhost:3000
+	docker compose up --detach --wait
+
+up-vllm: ## Also start the optional vLLM server on http://localhost:8001 by default (needs more than 8 GB VRAM)
+	docker compose --profile vllm up --detach --wait
+
+down: ## Stop the Docker services (data stays in their volumes)
+	docker compose --profile vllm down
+
+logs: ## Follow the Docker services' logs
+	docker compose --profile vllm logs --follow
+
+clean: ## Remove caches and coverage output
+	rm -rf .pytest_cache .ruff_cache .import_linter_cache .deepeval .coverage htmlcov build dist
+	find . -path ./.venv -prune -o -type d -name __pycache__ -exec rm -rf {} +
