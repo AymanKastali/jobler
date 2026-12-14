@@ -171,6 +171,14 @@ allowed_importers = [
     "jobler.contexts.job_discovery.postgres_job_store",
 ]
 
+# FastAPI stays in the API, so the core never depends on its web framework.
+# Starlette is not listed: no module imports it, and import-linter refuses a module it cannot see.
+[[tool.importlinter.contracts]]
+name = "Only the API package imports FastAPI"
+type = "protected"
+protected_modules = ["fastapi"]
+allowed_importers = ["jobler.interfaces.api"]
+
 # Settings are read in one place, so every other module receives plain values.
 [[tool.importlinter.contracts]]
 name = "Only settings imports pydantic-settings"

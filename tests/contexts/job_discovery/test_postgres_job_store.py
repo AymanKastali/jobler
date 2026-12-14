@@ -3,6 +3,7 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Callable
+from datetime import timedelta
 
 import pytest
 from job_store_contract import SEEN_AT, JobStoreContract
@@ -83,3 +84,22 @@ async def test_two_saves_of_the_same_listings_in_opposite_orders_both_succeed(
         )
 
     assert len(await job_store.list_jobs(SEEN_AT)) == 2
+
+
+async def test_stored_dates_come_back_in_utc_whatever_timezone_the_client_asks_for(
+    test_database_url: str,
+    make_listing: Callable[..., Listing],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # PGTZ sets the session's TimeZone, as a server or role default would.
+    monkeypatch.setenv("PGTZ", "Europe/Paris")
+    engine = create_database_engine(test_database_url)
+    job_store = PostgresJobStore(create_session_factory(engine))
+    await job_store.save_listings([make_listing(source_job_id="timezone")], SEEN_AT)
+
+    stored_jobs = await job_store.list_jobs(SEEN_AT)
+    await engine.dispose()
+
+    [stored] = [each for each in stored_jobs if each.job.listings[0].source_job_id == "timezone"]
+    assert stored.first_seen_at.utcoffset() == timedelta(0)
+    assert stored.job.posted_at.utcoffset() == timedelta(0)
