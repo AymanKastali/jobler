@@ -5,9 +5,18 @@ Nothing outside this module sees a row type. TABLE_METADATA is what the migratio
 
 from collections.abc import Sequence
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Column, DateTime, Identity, Integer, UniqueConstraint, or_
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Dialect,
+    Identity,
+    Integer,
+    TypeDecorator,
+    UniqueConstraint,
+    or_,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlmodel import Field, SQLModel, col, delete, select, update
@@ -57,7 +66,7 @@ class PostgresJobStore:
 
     async def delete_expired(self, now: datetime, unseen_for: timedelta) -> int:
         # The expiry check reads the Listings as they were when the delete began, so a save that
-        # commits meanwhile cannot rescue its Job. The Search saves before it deletes, so its own
+        # commits meanwhile cannot rescue its Job. The Search deletes before it saves, so its own
         # saves are never caught this way.
         live_job_ids = _live_job_ids(now)
         has_expired = col(_JobRow.id).not_in(live_job_ids)
@@ -165,12 +174,28 @@ def _listing_from(row: _ListingRow) -> Listing:
     )
 
 
+class _UtcDateTime(TypeDecorator[datetime]):
+    """A timestamptz column read back in UTC.
+
+    Postgres returns timestamptz in the session's TimeZone, which the server, the role or the
+    client (PGTZ) may set to anything; Jobler's dates are UTC everywhere.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:  # noqa: ARG002 - SQLAlchemy's signature
+        if value is None:
+            return None
+        return value.astimezone(UTC)
+
+
 class _JobRow(SQLModel, table=True):
     __tablename__ = "jobs"
 
     id: int = Field(sa_column=Column(Integer, Identity(), primary_key=True))
-    first_seen_at: datetime = Field(sa_type=DateTime(timezone=True))
-    last_seen_at: datetime = Field(sa_type=DateTime(timezone=True))
+    first_seen_at: datetime = Field(sa_type=_UtcDateTime)
+    last_seen_at: datetime = Field(sa_type=_UtcDateTime)
 
 
 class _ListingRow(SQLModel, table=True):
@@ -188,5 +213,5 @@ class _ListingRow(SQLModel, table=True):
     location: str
     description: str
     url: str
-    posted_at: datetime = Field(sa_type=DateTime(timezone=True))
-    expires_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    posted_at: datetime = Field(sa_type=_UtcDateTime)
+    expires_at: datetime | None = Field(default=None, sa_type=_UtcDateTime)

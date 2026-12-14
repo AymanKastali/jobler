@@ -29,6 +29,7 @@ A local-first job search tool that searches legal job sources for the Candidate,
 The code is read by reviewers, so each stage stays a small, named, readable unit.
 
 - **Load the `clean-code` skill before writing or changing `src/`.** Names come from `CONTEXT.md`.
+- **One milestone, one branch, one review, one PR.** A plan's parts and tasks are a reading order, not stopping points: build the whole milestone, then stop once for review. Never split a milestone into per-part checkpoints, commits or PRs.
 - **One clean-code review of the whole change before its commit:** run the `clean-code-reviewer` agent on the uncommitted change, fix what holds up, run `make check`, then commit.
 - **Python 3.14 only.** Use modern syntax (PEP 695 generics, `type` aliases, PEP 649 deferred annotations; no `from __future__ import annotations`).
 

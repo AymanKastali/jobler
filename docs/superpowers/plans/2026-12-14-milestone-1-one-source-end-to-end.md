@@ -46,7 +46,7 @@ The branch `feat/himalayas-source`, cut from `main` at `2e5db16`, holds a draft 
 - Don't add new dependencies. Everything needed is in `pyproject.toml`; FastAPI's `TestClient` uses httpx, which is already there.
 - **Commits:**
   - Never commit before the owner has reviewed the change.
-  - Each part ends with a review checkpoint:
+  - Parts A and B went out as their own PRs (#5, #6), which split one milestone into too many reviews. From Part C on, the rest of the milestone is one branch with one review checkpoint at the end (Checkpoint D):
     1. run the clean-code-reviewer agent and fix what holds up;
     2. run `make check`;
     3. stop and ask the owner to review;
@@ -578,13 +578,7 @@ Expected: FAIL at import.
 Run: `uv run pytest tests/workflows -q && make imports`
 Expected: 6 passed, and the layers contract is kept (`workflows` imports only `contexts`).
 
-### Checkpoint C: review and commit
-
-- [ ] Run the reviewer, then `make check`, then ask the owner to review. After approval, commit:
-
-```text
-feat: run a Search across the Sources and store what they report
-```
+No checkpoint here: Part C goes straight on to Part D on the same branch, and both are reviewed together at Checkpoint D.
 
 ---
 
@@ -697,10 +691,10 @@ Record the output for the PR's Evidence section.
 ### Checkpoint D: review, commit and the pull request
 
 - [ ] Run the clean-code-reviewer agent on the uncommitted change. Fix what holds up, then run `make check`.
-- [ ] **Stop. Ask the owner to review.** After approval, commit:
+- [ ] **Stop. Ask the owner to review.** After approval, commit Parts C and D together:
 
 ```text
-feat: serve Searches and Jobs over the API
+feat: run Searches across the Sources and serve them over the API
 ```
 - [ ] Only when the owner asks:
   1. push the branch;

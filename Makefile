@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install hooks format lint security imports typecheck test check audit migrate up up-vllm down logs clean
+.PHONY: help install hooks format lint security imports typecheck test check audit migrate api up up-vllm down logs clean
 # pipefail: a failing step inside a pipeline (e.g. the audit's export) fails the recipe.
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -53,6 +53,12 @@ AUDIT_COMMAND := uv export --locked --all-groups --no-emit-project --no-hashes -
 audit: ## Scan the locked dependencies for known vulnerabilities (retried once if PyPI fails)
 	$(AUDIT_COMMAND) \
 		|| { echo "audit: failed (vulnerability found or PyPI unreachable); running once more"; $(AUDIT_COMMAND); }
+
+# Another service may hold 8000: make api API_PORT=8010
+API_PORT ?= 8000
+
+api: ## Serve the API on http://localhost:$(API_PORT) (default 8000) with auto-reload (needs make up and make migrate)
+	uv run uvicorn jobler.interfaces.api.app:create_app --factory --reload --host 127.0.0.1 --port $(API_PORT)
 
 up: ## Start Postgres (pgvector) and Langfuse in Docker; Langfuse is on http://localhost:3000
 	docker compose up --detach --wait

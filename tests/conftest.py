@@ -1,4 +1,4 @@
-"""Fixtures shared by the Job Discovery tests."""
+"""Fixtures shared across the tests."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
