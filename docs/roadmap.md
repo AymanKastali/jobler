@@ -54,7 +54,7 @@ Before milestone 5, at the owner's request. One `make up` from a fresh clone bui
 
 | Status | Spec | Plan | PR |
 |---|---|---|---|
-| building | [dockerize](superpowers/specs/2026-12-14-dockerize-the-whole-project-design.md) | [dockerize](superpowers/plans/2026-12-14-dockerize-the-whole-project.md) | [#13](https://github.com/AymanKastali/jobler/pull/13) |
+| done | [dockerize](superpowers/specs/2026-12-14-dockerize-the-whole-project-design.md) | [dockerize](superpowers/plans/2026-12-14-dockerize-the-whole-project.md) | [#13](https://github.com/AymanKastali/jobler/pull/13) |
 
 ## Later milestones
 

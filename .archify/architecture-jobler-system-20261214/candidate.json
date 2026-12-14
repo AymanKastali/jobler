@@ -457,7 +457,7 @@
       "label": "Ollama",
       "sublabel": "qwen3.5:9b + qwen3-embedding:0.6b",
       "pos": [
-        1380,
+        1060,
         955
       ],
       "size": [
@@ -491,7 +491,8 @@
         "llm-access",
         "postgres",
         "langfuse",
-        "vllm"
+        "vllm",
+        "ollama"
       ],
       "pad": 20
     },
@@ -528,7 +529,7 @@
     },
     {
       "kind": "region",
-      "label": "Host GPU",
+      "label": "NVIDIA GPU (Container Toolkit)",
       "wraps": [
         "ollama"
       ]
@@ -804,9 +805,9 @@
       "title": "Models and storage",
       "items": [
         "Every LLM step (Query Plan, Profile extraction, Judge, Tailoring, Grounding Check) uses LLM access",
-        "Ollama on the host GPU by default; vLLM is a swap by configuration",
+        "Ollama in Compose on the NVIDIA GPU by default, its models pulled by a one-shot service; vLLM is a swap by configuration",
         "CPU, in the API process: bge-reranker-v2-m3 (Qwen3-Reranker-0.6B as eval challenger), injection classifier, Docling",
-        "PostgreSQL: app data, pgvector HNSW, full-text index, LLM cache, LangGraph checkpoints"
+        "PostgreSQL: app data, pgvector HNSW, full-text index, LLM cache, LangGraph checkpoints; a one-shot migrate service applies the schema before the API starts"
       ]
     },
     {
