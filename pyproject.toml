@@ -26,6 +26,7 @@ dependencies = [
     "psycopg[binary,pool]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "sentence-transformers>=6.3.0",
+    "sqlalchemy[asyncio]>=2.1.10",
     "sqlmodel>=0.0.50",
     "streamlit>=1.68.0",
     "structlog>=26.1.0",
@@ -98,6 +99,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # pytest needs no __init__.py in tests/.
 "tests/**" = ["S101", "PLR2004", "INP001"]
+# Alembic loads migrations/ by path, not as a package.
+"migrations/**" = ["INP001"]
 
 [tool.ty.terminal]
 error-on-warning = true
@@ -112,7 +115,7 @@ addopts = [
 ]
 markers = [
     "ollama: needs a running Ollama with the configured models; CI skips it",
-    "postgres: needs the Postgres from docker-compose.yml; CI does not run these yet (a Postgres service comes with the first store test)",
+    "postgres: needs JOBLER_TEST_DATABASE_URL (a *_test database); skipped without it",
 ]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
@@ -121,6 +124,11 @@ filterwarnings = ["error"]
 
 [tool.coverage.run]
 branch = true
+# Only the postgres tests reach these, and the 80% gate is measured without them (milestone 1 spec).
+omit = [
+    "src/jobler/contexts/job_discovery/postgres_job_store.py",
+    "src/jobler/infrastructure/database.py",
+]
 
 [tool.importlinter]
 root_package = "jobler"
@@ -151,3 +159,21 @@ name = "Only the HTTP client imports httpx"
 type = "protected"
 protected_modules = ["httpx"]
 allowed_importers = ["jobler.infrastructure.http_client"]
+
+# The database lives behind the Job Store Protocol, so SQL stays in the store and its engine.
+# psycopg is not listed: no module imports it, SQLAlchemy loads it from the URL's driver name.
+[[tool.importlinter.contracts]]
+name = "Only the database modules import SQLModel and SQLAlchemy"
+type = "protected"
+protected_modules = ["sqlmodel", "sqlalchemy"]
+allowed_importers = [
+    "jobler.infrastructure.database",
+    "jobler.contexts.job_discovery.postgres_job_store",
+]
+
+# Settings are read in one place, so every other module receives plain values.
+[[tool.importlinter.contracts]]
+name = "Only settings imports pydantic-settings"
+type = "protected"
+protected_modules = ["pydantic_settings"]
+allowed_importers = ["jobler.settings"]
