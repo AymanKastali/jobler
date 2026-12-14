@@ -39,3 +39,7 @@ updates:
     groups:
       dockerfile:
         patterns: ["*"]
+    ignore:
+      # Jobler targets Python 3.14 only: take 3.14.x patches, never a new minor or major Python.
+      - dependency-name: library/python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
