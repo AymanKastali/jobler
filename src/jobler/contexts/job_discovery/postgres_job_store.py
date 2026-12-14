@@ -6,17 +6,22 @@ reciprocal rank fusion.
 """
 
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import fields
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any, cast
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    ARRAY,
+    CHAR,
+    Boolean,
     Column,
     Computed,
     Identity,
     Index,
     Integer,
+    Numeric,
     Text,
     UniqueConstraint,
     bindparam,
@@ -30,6 +35,7 @@ from sqlmodel import Field, SQLModel, col, delete, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel.sql.expression import Select, SelectOfScalar
 
+from jobler.contexts.job_discovery.filters import WORD_SYMBOLS, CountryScope, RetrievalFilters
 from jobler.contexts.job_discovery.job import Job
 from jobler.contexts.job_discovery.job_store import (
     EMBEDDING_DIMENSIONS,
@@ -40,12 +46,18 @@ from jobler.contexts.job_discovery.job_store import (
     job_text_sha256,
     refuse_wrong_dimensions,
 )
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Salary, Workplace
 from jobler.infrastructure.database import UtcDateTime
 from jobler.infrastructure.embedder import Embedding
 
 _LISTING_IDENTITY_CONSTRAINT = "uq_listings_source_job"
 _LISTING_IDENTITY_COLUMNS = ("source", "source_job_id")
+# Until Deduplication a Job's workplace, countries and salary are its one Listing's, kept on the
+# jobs row where retrieval's Filters read them.
+_JOB_LEVEL_LISTING_FIELDS = frozenset(
+    {"workplace", "countries", "is_restricted_to_unknown_countries", "salary"}
+)
+_SALARY_COLUMNS = ("salary_minimum", "salary_maximum", "salary_currency", "salary_is_yearly")
 
 # The title weighs more than the description; the english configuration drops HTML tags. Migration
 # 0003 repeats this text, because migrations never import the application.
@@ -61,20 +73,62 @@ _PHRASE_SEPARATOR = " OR "
 # ranking raises it to its own size, for the retrieval's transaction only.
 _WIDEN_VECTOR_SCAN = text(f"SET LOCAL hnsw.ef_search = {RETRIEVAL_ARM_SIZE}")
 
+# The live Jobs the Filters admit: RetrievalFilters.admits in SQL. An empty array, or a null, is a
+# Filter left unset. Keyword patterns are whole-word regular expressions built by
+# _whole_word_pattern, matched against the Job's keyword text, as Job.keyword_text writes it.
+_ADMITTED_JOBS = """
+    SELECT DISTINCT listings.job_id
+    FROM listings JOIN jobs ON jobs.id = listings.job_id
+    WHERE (listings.expires_at IS NULL OR listings.expires_at > :now)
+      AND (NOT :has_country_scope OR CASE
+            WHEN jobs.workplace <> 'remote'
+                THEN jobs.countries && CAST(:scope_countries AS text[])
+            ELSE :remote_allowed AND (
+                (cardinality(jobs.countries) = 0 AND NOT jobs.is_restricted_to_unknown_countries)
+                OR jobs.countries && CAST(:remote_countries AS text[])
+            )
+          END)
+      AND (cardinality(CAST(:workplaces AS text[])) = 0
+           OR jobs.workplace = ANY(CAST(:workplaces AS text[])))
+      AND (CAST(:posted_after AS timestamptz) IS NULL
+           OR listings.posted_at >= CAST(:posted_after AS timestamptz))
+      AND (cardinality(CAST(:sources AS text[])) = 0
+           OR lower(listings.source) = ANY(CAST(:sources AS text[])))
+      AND (cardinality(CAST(:companies AS text[])) = 0
+           OR lower(listings.company) = ANY(CAST(:companies AS text[])))
+      AND (CAST(:min_salary_amount AS numeric) IS NULL
+           OR jobs.salary_currency IS DISTINCT FROM CAST(:min_salary_currency AS text)
+           OR jobs.salary_is_yearly IS NOT TRUE
+           OR greatest(jobs.salary_minimum, jobs.salary_maximum)
+              >= CAST(:min_salary_amount AS numeric))
+      AND NOT EXISTS (
+          SELECT 1 FROM unnest(CAST(:include_patterns AS text[])) AS include_pattern
+          WHERE jobs.keyword_text !~* include_pattern
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM unnest(CAST(:exclude_patterns AS text[])) AS exclude_pattern
+          WHERE jobs.keyword_text ~* exclude_pattern
+      )
+"""
+
+# A character that ends a whole word: neither alphanumeric, nor _, nor one of WORD_SYMBOLS.
+_WORD_BOUNDARY_CLASS = f"[^[:alnum:]_{WORD_SYMBOLS}]"
+# Characters with a meaning in Postgres regular expressions, escaped in a keyword.
+_REGEX_SPECIAL_CHARACTERS = frozenset("\\^$.|?*+()[]{}")
+
 # The GIN index serves the keyword ranking. The HNSW index serves the vector ranking only while
-# nothing but the distance orders and filters the jobs table, so liveness is checked on the nearest
-# Jobs it returns; a Search deletes expired Jobs before it ranks, so that check rarely drops one.
-# The fusion then sums 1 / (rrf_k + rank) over the rankings a Job appears in.
-_HYBRID_RETRIEVAL = text("""
-    WITH live_jobs AS (
-        SELECT DISTINCT job_id FROM listings
-        WHERE expires_at IS NULL OR expires_at > :now
-    ),
+# nothing but the distance orders and filters the jobs table, so admission is checked on the
+# nearest Jobs it returns; a Search deletes expired Jobs before it ranks, so that check rarely
+# drops a live one, though narrow Filters can leave fewer than arm_size. The fusion then sums
+# 1 / (rrf_k + rank) over the rankings a Job appears in.
+_HYBRID_RETRIEVAL = text(
+    f"""
+    WITH admitted_jobs AS ({_ADMITTED_JOBS}),
     keyword_hits AS (
         SELECT listings.job_id, ts_rank_cd(listings.search_vector, keyword_query) AS keyword_score
         FROM listings, websearch_to_tsquery('english', :keyword_query) AS keyword_query
         WHERE listings.search_vector @@ keyword_query
-          AND listings.job_id IN (SELECT job_id FROM live_jobs)
+          AND listings.job_id IN (SELECT job_id FROM admitted_jobs)
         ORDER BY keyword_score DESC, listings.job_id
         LIMIT :arm_size
     ),
@@ -92,14 +146,15 @@ _HYBRID_RETRIEVAL = text("""
     vector_ranking AS (
         SELECT job_id, row_number() OVER (ORDER BY distance, job_id) AS rank
         FROM nearest_jobs
-        WHERE job_id IN (SELECT job_id FROM live_jobs)
+        WHERE job_id IN (SELECT job_id FROM admitted_jobs)
     )
     SELECT job_id, sum(1.0 / (:rrf_k + rank)) AS fused_score
     FROM (SELECT * FROM keyword_ranking UNION ALL SELECT * FROM vector_ranking) AS rankings
     GROUP BY job_id
     ORDER BY fused_score DESC, job_id
     LIMIT :limit
-""").bindparams(bindparam("embedding", type_=Vector(EMBEDDING_DIMENSIONS)))
+"""  # noqa: S608  # nosec B608 - joins constant SQL texts; every value is a bound parameter
+).bindparams(bindparam("embedding", type_=Vector(EMBEDDING_DIMENSIONS)))
 
 
 class PostgresJobStore:
@@ -130,6 +185,18 @@ class PostgresJobStore:
             result = await session.exec(newest_first)
             rows = result.all()
         return _stored_jobs_from(rows)
+
+    async def find_jobs(self, job_ids: Sequence[int]) -> tuple[StoredJob, ...]:
+        requested_jobs = (
+            _job_and_listing_rows()
+            .where(col(_JobRow.id).in_(job_ids))
+            .order_by(col(_JobRow.id), col(_ListingRow.id))
+        )
+        async with self._session_factory() as session:
+            result = await session.exec(requested_jobs)
+            rows = result.all()
+        stored_by_id = {stored.id: stored for stored in _stored_jobs_from(rows)}
+        return tuple(stored_by_id[job_id] for job_id in job_ids if job_id in stored_by_id)
 
     async def delete_expired(self, now: datetime, unseen_for: timedelta) -> int:
         # The expiry check reads the Listings as they were when the delete began, so a save that
@@ -188,6 +255,7 @@ class PostgresJobStore:
             "arm_size": RETRIEVAL_ARM_SIZE,
             "rrf_k": RRF_K,
             "limit": limit,
+            **_filter_parameters(query.filters),
         }
         async with self._session_factory() as session, session.begin():
             # The raw SQL runs on the session's connection, inside the same transaction.
@@ -204,6 +272,47 @@ class PostgresJobStore:
             rows = result.all()
         stored_by_id = {stored.id: stored for stored in _stored_jobs_from(rows)}
         return tuple(stored_by_id[job_id] for job_id in best_first_ids)
+
+
+def _filter_parameters(filters: RetrievalFilters) -> dict[str, Any]:
+    """The bound parameters of _ADMITTED_JOBS: an unset Filter is an empty array or a null."""
+    min_salary = filters.min_salary
+    return {
+        **_country_scope_parameters(filters.country_scope),
+        "workplaces": sorted(workplace.value for workplace in filters.workplaces),
+        "posted_after": filters.posted_after,
+        "sources": sorted(filters.sources),
+        "companies": sorted(filters.companies),
+        "min_salary_amount": min_salary.amount if min_salary else None,
+        "min_salary_currency": min_salary.currency if min_salary else None,
+        "include_patterns": [_whole_word_pattern(word) for word in filters.include_keywords],
+        "exclude_patterns": [_whole_word_pattern(word) for word in filters.exclude_keywords],
+    }
+
+
+def _country_scope_parameters(scope: CountryScope | None) -> dict[str, Any]:
+    if scope is None:
+        return {
+            "has_country_scope": False,
+            "scope_countries": [],
+            "remote_allowed": False,
+            "remote_countries": [],
+        }
+    return {
+        "has_country_scope": True,
+        "scope_countries": sorted(scope.countries),
+        "remote_allowed": scope.remote_allowed,
+        "remote_countries": sorted(scope.remote_countries),
+    }
+
+
+def _whole_word_pattern(keyword: str) -> str:
+    """A Postgres regular expression finding the keyword as a whole word, as contains_whole_word."""
+    escaped_keyword = "".join(
+        f"\\{character}" if character in _REGEX_SPECIAL_CHARACTERS else character
+        for character in keyword
+    )
+    return f"(^|{_WORD_BOUNDARY_CLASS}){escaped_keyword}({_WORD_BOUNDARY_CLASS}|$)"
 
 
 def _websearch_query(keyword_phrases: Sequence[str]) -> str:
@@ -226,21 +335,23 @@ async def _save_listing(session: AsyncSession, listing: Listing, seen_at: dateti
     The new Job is created first and dropped if the identity turns out to be known: the unique
     constraint, not a lookup, decides, so two Searches saving the same new Listing agree.
     """
-    new_job_id = await _insert_job(session, seen_at)
+    new_job_id = await _insert_job(session, listing, seen_at)
     holding_job_id = await _upsert_listing(session, listing, new_job_id)
     is_new_identity = holding_job_id == new_job_id
     if is_new_identity:
         first_seen_at = seen_at
     else:
         await _delete_job(session, new_job_id)
-        first_seen_at = await _mark_job_seen(session, holding_job_id, seen_at)
+        first_seen_at = await _mark_job_seen(session, holding_job_id, listing, seen_at)
     return StoredJob(
         id=holding_job_id, job=Job((listing,)), first_seen_at=first_seen_at, last_seen_at=seen_at
     )
 
 
-async def _insert_job(session: AsyncSession, seen_at: datetime) -> int:
-    new_job = insert(_JobRow).values(first_seen_at=seen_at, last_seen_at=seen_at)
+async def _insert_job(session: AsyncSession, listing: Listing, seen_at: datetime) -> int:
+    new_job = insert(_JobRow).values(
+        first_seen_at=seen_at, last_seen_at=seen_at, **_job_level_columns(listing)
+    )
     result = await session.exec(new_job.returning(col(_JobRow.id)))
     return result.scalar_one()
 
@@ -251,7 +362,7 @@ async def _delete_job(session: AsyncSession, job_id: int) -> None:
 
 async def _upsert_listing(session: AsyncSession, listing: Listing, new_job_id: int) -> int:
     """Insert the Listing for the new Job, or update the stored one; return its Job's ID."""
-    listing_columns = asdict(listing)
+    listing_columns = _listing_table_columns(listing)
     new_listing = insert(_ListingRow).values(job_id=new_job_id, **listing_columns)
     edited_columns = {
         column_name: new_listing.excluded[column_name]
@@ -265,9 +376,45 @@ async def _upsert_listing(session: AsyncSession, listing: Listing, new_job_id: i
     return result.scalar_one()
 
 
-async def _mark_job_seen(session: AsyncSession, job_id: int, seen_at: datetime) -> datetime:
-    """Set the Job's last seen date, and return its first seen date."""
-    mark_seen = update(_JobRow).where(col(_JobRow.id) == job_id).values(last_seen_at=seen_at)
+def _listing_table_columns(listing: Listing) -> dict[str, Any]:
+    return {
+        listing_field.name: getattr(listing, listing_field.name)
+        for listing_field in fields(listing)
+        if listing_field.name not in _JOB_LEVEL_LISTING_FIELDS
+    }
+
+
+def _job_level_columns(listing: Listing) -> dict[str, Any]:
+    job_until_deduplication = Job((listing,))
+    location_columns = {
+        "workplace": listing.workplace.value,
+        "countries": list(listing.countries),
+        "is_restricted_to_unknown_countries": listing.is_restricted_to_unknown_countries,
+        "keyword_text": job_until_deduplication.keyword_text,
+    }
+    return location_columns | _salary_columns(listing.salary)
+
+
+def _salary_columns(salary: Salary | None) -> dict[str, Any]:
+    if salary is None:
+        return dict.fromkeys(_SALARY_COLUMNS)
+    return {
+        "salary_minimum": salary.minimum,
+        "salary_maximum": salary.maximum,
+        "salary_currency": salary.currency,
+        "salary_is_yearly": salary.is_yearly,
+    }
+
+
+async def _mark_job_seen(
+    session: AsyncSession, job_id: int, listing: Listing, seen_at: datetime
+) -> datetime:
+    """Set the Job's last seen date and its Listing's fields; return its first seen date."""
+    mark_seen = (
+        update(_JobRow)
+        .where(col(_JobRow.id) == job_id)
+        .values(last_seen_at=seen_at, **_job_level_columns(listing))
+    )
     result = await session.exec(mark_seen.returning(col(_JobRow.first_seen_at)))
     return result.scalar_one()
 
@@ -302,7 +449,7 @@ def _stored_jobs_from(rows: Sequence[tuple[_JobRow, _ListingRow]]) -> tuple[Stor
     listings_by_job_id: dict[int, list[Listing]] = {}
     for job_row, listing_row in rows:
         job_rows_by_id.setdefault(job_row.id, job_row)
-        listings_by_job_id.setdefault(job_row.id, []).append(_listing_from(listing_row))
+        listings_by_job_id.setdefault(job_row.id, []).append(_listing_from(listing_row, job_row))
     return tuple(
         StoredJob(
             id=job_id,
@@ -314,17 +461,32 @@ def _stored_jobs_from(rows: Sequence[tuple[_JobRow, _ListingRow]]) -> tuple[Stor
     )
 
 
-def _listing_from(row: _ListingRow) -> Listing:
+def _listing_from(listing_row: _ListingRow, job_row: _JobRow) -> Listing:
     return Listing(
-        source=row.source,
-        source_job_id=row.source_job_id,
-        title=row.title,
-        company=row.company,
-        location=row.location,
-        description=row.description,
-        url=row.url,
-        posted_at=row.posted_at,
-        expires_at=row.expires_at,
+        source=listing_row.source,
+        source_job_id=listing_row.source_job_id,
+        title=listing_row.title,
+        company=listing_row.company,
+        location=listing_row.location,
+        description=listing_row.description,
+        url=listing_row.url,
+        workplace=Workplace(job_row.workplace),
+        posted_at=listing_row.posted_at,
+        expires_at=listing_row.expires_at,
+        countries=tuple(job_row.countries),
+        is_restricted_to_unknown_countries=job_row.is_restricted_to_unknown_countries,
+        salary=_salary_from(job_row),
+    )
+
+
+def _salary_from(job_row: _JobRow) -> Salary | None:
+    if job_row.salary_currency is None:
+        return None
+    return Salary(
+        minimum=job_row.salary_minimum,
+        maximum=job_row.salary_maximum,
+        currency=job_row.salary_currency,
+        is_yearly=bool(job_row.salary_is_yearly),
     )
 
 
@@ -348,6 +510,23 @@ class _JobRow(SQLModel, table=True):
     embedding_model: str | None = Field(default=None, sa_type=Text)
     # The fingerprint of the Job text the embedding was made from.
     embedded_text_sha256: str | None = Field(default=None, sa_type=Text)
+    countries: list[str] = Field(
+        default_factory=list,
+        sa_column=Column(ARRAY(Text), server_default=text("'{}'"), nullable=False),
+    )
+    is_restricted_to_unknown_countries: bool = Field(
+        default=False, sa_column=Column(Boolean, server_default=text("false"), nullable=False)
+    )
+    workplace: str = Field(
+        default=Workplace.REMOTE.value,
+        sa_column=Column(Text, server_default=Workplace.REMOTE.value, nullable=False),
+    )
+    salary_minimum: Decimal | None = Field(default=None, sa_column=Column(Numeric, nullable=True))
+    salary_maximum: Decimal | None = Field(default=None, sa_column=Column(Numeric, nullable=True))
+    salary_currency: str | None = Field(default=None, sa_column=Column(CHAR(3), nullable=True))
+    salary_is_yearly: bool | None = Field(default=None, sa_column=Column(Boolean, nullable=True))
+    # The Job's keyword text, as Job.keyword_text writes it: SQL cannot strip HTML the same way.
+    keyword_text: str = Field(default="", sa_column=Column(Text, server_default="", nullable=False))
 
 
 class _ListingRow(SQLModel, table=True):

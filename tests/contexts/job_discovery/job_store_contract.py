@@ -4,14 +4,23 @@ A store's test module subclasses JobStoreContract in a class named Test..., and 
 `job_store` fixture that returns an empty store.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import astuple
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
 
 import pytest
 
+from jobler.contexts.candidate.profile import LocationPreferences
+from jobler.contexts.job_discovery.filters import (
+    CountryScope,
+    Filters,
+    MinimumSalary,
+    RetrievalFilters,
+    retrieval_filters,
+)
 from jobler.contexts.job_discovery.job_store import EMBEDDING_DIMENSIONS, JobStore, RetrievalQuery
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Salary, Workplace
 from jobler.infrastructure.embedder import Embedding
 
 type MakeListing = Callable[..., Listing]
@@ -36,8 +45,284 @@ def between_axes(first: int, second: int) -> Embedding:
     )
 
 
+async def save_embedded(job_store: JobStore, listings: Sequence[Listing]) -> list[int]:
+    """Save the Listings, each embedded on the query's axis, and return their Job IDs."""
+    stored_jobs = await job_store.save_listings(listings, SEEN_AT)
+    for stored in stored_jobs:
+        await job_store.save_embedding(stored, MODEL, axis(0))
+    return [stored.id for stored in stored_jobs]
+
+
+async def retrieved_ids(job_store: JobStore, filters: RetrievalFilters) -> set[int]:
+    """The IDs Hybrid Retrieval returns for a query every saved Job matches by vector."""
+    query = RetrievalQuery(("Engineer",), axis(0), filters=filters)
+    retrieved = await job_store.retrieve(query, NOW, 10)
+    return {stored.id for stored in retrieved}
+
+
 class JobStoreContract:
     """The promises of a Job Store, checked against an empty store."""
+
+    async def test_retrieval_honours_the_workplace_filter(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        remote, hybrid = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="remote"),
+                make_listing(source_job_id="hybrid", workplace=Workplace.HYBRID),
+            ],
+        )
+        filters = RetrievalFilters(workplaces=frozenset({Workplace.HYBRID}))
+
+        assert await retrieved_ids(job_store, filters) == {hybrid}
+        assert remote not in await retrieved_ids(job_store, filters)
+
+    async def test_retrieval_honours_posted_after(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        recent, _old = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="recent", posted_at=NOW - timedelta(days=1)),
+                make_listing(source_job_id="old", posted_at=NOW - timedelta(days=30)),
+            ],
+        )
+        filters = RetrievalFilters(posted_after=NOW - timedelta(days=7))
+
+        assert await retrieved_ids(job_store, filters) == {recent}
+
+    async def test_retrieval_honours_the_source_filter(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        _himalayas, remotive = await save_embedded(
+            job_store,
+            [make_listing(source="himalayas"), make_listing(source="remotive")],
+        )
+        filters = RetrievalFilters(sources=frozenset({"remotive"}))
+
+        assert await retrieved_ids(job_store, filters) == {remotive}
+
+    async def test_retrieval_honours_the_company_filter_ignoring_case(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        acme, _globex = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="acme", company="ACME Corp"),
+                make_listing(source_job_id="globex", company="Globex"),
+            ],
+        )
+        filters = RetrievalFilters(companies=frozenset({"acme corp"}))
+
+        assert await retrieved_ids(job_store, filters) == {acme}
+
+    async def test_retrieval_honours_the_salary_floor_and_keeps_unverifiable_salaries(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        def paying(maximum: int, currency: str = "EUR", *, is_yearly: bool = True) -> Salary:
+            return Salary(Decimal(maximum) / 2, Decimal(maximum), currency, is_yearly=is_yearly)
+
+        ids = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="above", salary=paying(70000)),
+                make_listing(source_job_id="below", salary=paying(50000)),
+                make_listing(source_job_id="none", salary=None),
+                make_listing(source_job_id="dollars", salary=paying(10, "USD")),
+                make_listing(source_job_id="hourly", salary=paying(10, is_yearly=False)),
+                make_listing(
+                    source_job_id="minimum-only",
+                    salary=Salary(Decimal(60000), None, "EUR", is_yearly=True),
+                ),
+            ],
+        )
+        above, _below, no_salary, dollars, hourly, minimum_only = ids
+        filters = RetrievalFilters(min_salary=MinimumSalary(amount=Decimal(60000), currency="EUR"))
+
+        assert await retrieved_ids(job_store, filters) == {
+            above,
+            no_salary,
+            dollars,
+            hourly,
+            minimum_only,
+        }
+
+    async def test_retrieval_honours_include_and_exclude_keywords_as_whole_words(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        cpp, csharp, node, cplusplusplus = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="cpp", description="We write C++ and C#."),
+                make_listing(source_job_id="csharp", description="We write C# only."),
+                make_listing(source_job_id="node", description="Node.js, Go (golang)."),
+                make_listing(source_job_id="cppp", description="We write C+++ daily."),
+            ],
+        )
+
+        includes_cpp = RetrievalFilters(include_keywords=("c++",))
+        excludes_cpp = RetrievalFilters(include_keywords=("C#",), exclude_keywords=("C++",))
+        includes_node = RetrievalFilters(include_keywords=("node.js", "go"))
+        includes_golang_stem = RetrievalFilters(include_keywords=("gola",))
+
+        assert await retrieved_ids(job_store, includes_cpp) == {cpp}
+        assert await retrieved_ids(job_store, excludes_cpp) == {csharp}
+        assert await retrieved_ids(job_store, includes_node) == {node}
+        assert await retrieved_ids(job_store, includes_golang_stem) == set()
+        assert cplusplusplus not in await retrieved_ids(job_store, includes_cpp)
+
+    async def test_keyword_filters_read_the_job_text_not_its_markup_or_labels(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        [marked_up] = await save_embedded(
+            job_store,
+            [make_listing(description="<p><strong>Python</strong> APIs.</p>")],
+        )
+        excludes_markup_and_labels = RetrievalFilters(
+            exclude_keywords=("strong", "p", "company", "location")
+        )
+        includes_text_split_by_tags = RetrievalFilters(include_keywords=("Python APIs",))
+
+        assert await retrieved_ids(job_store, excludes_markup_and_labels) == {marked_up}
+        assert await retrieved_ids(job_store, includes_text_split_by_tags) == {marked_up}
+
+    async def test_retrieval_honours_country_scope(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        remote_anywhere, remote_germany, on_site_germany, unknown = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="remote-anywhere"),
+                make_listing(source_job_id="remote-de", countries=("DE",)),
+                make_listing(
+                    source_job_id="on-site-de", countries=("DE",), workplace=Workplace.ON_SITE
+                ),
+                make_listing(source_job_id="unknown", is_restricted_to_unknown_countries=True),
+            ],
+        )
+        germany = frozenset({"DE"})
+        germany_with_remote = CountryScope(
+            countries=germany, remote_allowed=True, remote_countries=germany
+        )
+        france_without_remote = CountryScope(
+            countries=frozenset({"FR"}), remote_allowed=False, remote_countries=frozenset()
+        )
+
+        in_germany = await retrieved_ids(
+            job_store, RetrievalFilters(country_scope=germany_with_remote)
+        )
+        in_france = await retrieved_ids(
+            job_store, RetrievalFilters(country_scope=france_without_remote)
+        )
+
+        assert in_germany == {remote_anywhere, remote_germany, on_site_germany}
+        assert unknown not in in_germany
+        assert in_france == set()
+
+    async def test_retrieval_with_default_filters_admits_every_unrestricted_remote_job(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        remote, _on_site = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="remote"),
+                make_listing(
+                    source_job_id="on-site", countries=("DE",), workplace=Workplace.ON_SITE
+                ),
+            ],
+        )
+        default_profile_filters = retrieval_filters(Filters(), LocationPreferences(), NOW)
+
+        assert await retrieved_ids(job_store, default_profile_filters) == {remote}
+
+    async def test_retrieval_with_no_filters_admits_every_live_job(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        ids = await save_embedded(
+            job_store,
+            [
+                make_listing(source_job_id="remote"),
+                make_listing(
+                    source_job_id="on-site", countries=("DE",), workplace=Workplace.ON_SITE
+                ),
+            ],
+        )
+
+        assert await retrieved_ids(job_store, RetrievalFilters()) == set(ids)
+
+    async def test_a_filtered_out_job_never_appears_through_the_vector_arm(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        nearest, farther = await job_store.save_listings(
+            [
+                make_listing(source_job_id="nearest", title="Florist", workplace=Workplace.HYBRID),
+                make_listing(source_job_id="farther", title="Gardener"),
+            ],
+            SEEN_AT,
+        )
+        await job_store.save_embedding(nearest, MODEL, axis(0))
+        await job_store.save_embedding(farther, MODEL, axis(1))
+        remote_only = RetrievalFilters(workplaces=frozenset({Workplace.REMOTE}))
+
+        retrieved = await job_store.retrieve(
+            RetrievalQuery(("Haskell",), axis(0), filters=remote_only), NOW, 10
+        )
+
+        assert [stored.id for stored in retrieved] == [farther.id]
+
+    async def test_countries_workplace_and_salary_round_trip(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        salary = Salary(Decimal("50000.50"), None, "EUR", is_yearly=True)
+        listing = make_listing(
+            countries=("DE", "FR"),
+            is_restricted_to_unknown_countries=False,
+            workplace=Workplace.HYBRID,
+            salary=salary,
+        )
+        await job_store.save_listings([listing], SEEN_AT)
+
+        [stored] = await job_store.list_jobs(NOW)
+
+        assert stored.job.countries == ("DE", "FR")
+        assert stored.job.is_restricted_to_unknown_countries is False
+        assert stored.job.workplace is Workplace.HYBRID
+        assert stored.job.salary == salary
+
+    async def test_a_resaved_listing_updates_its_salary_and_countries(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        await job_store.save_listings(
+            [
+                make_listing(
+                    countries=("DE",), salary=Salary(Decimal(1), None, "EUR", is_yearly=True)
+                )
+            ],
+            SEEN_AT,
+        )
+        await job_store.save_listings(
+            [make_listing(is_restricted_to_unknown_countries=True, salary=None)], SEEN_AT
+        )
+
+        [stored] = await job_store.list_jobs(NOW)
+
+        assert stored.job.countries == ()
+        assert stored.job.is_restricted_to_unknown_countries is True
+        assert stored.job.salary is None
+
+    async def test_find_jobs_keeps_the_requested_order_and_skips_missing_ids(
+        self, job_store: JobStore, make_listing: MakeListing
+    ) -> None:
+        first, second = await job_store.save_listings(
+            [make_listing(source_job_id="a"), make_listing(source_job_id="b")], SEEN_AT
+        )
+        missing_id = second.id + 100
+
+        found = await job_store.find_jobs([second.id, missing_id, first.id])
+
+        assert [stored.id for stored in found] == [second.id, first.id]
+        assert found[0].job.listings == second.job.listings
 
     async def test_saving_a_new_listing_creates_a_job_seen_now(
         self, job_store: JobStore, make_listing: MakeListing

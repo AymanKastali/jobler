@@ -100,3 +100,54 @@ def test_a_shortlist_outside_1_to_200_is_refused(
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_an_attempt_sends_at_most_5_queries_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("JOBLER_MAX_QUERIES_PER_ATTEMPT", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.max_queries_per_attempt == 5
+
+
+@pytest.mark.parametrize("max_queries", ["0", "21"])
+def test_queries_per_attempt_outside_1_to_20_are_refused(
+    max_queries: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("JOBLER_MAX_QUERIES_PER_ATTEMPT", max_queries)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(
+    ("setting", "default"),
+    [("strong_match_score", 60), ("enough_strong_matches", 10), ("max_search_attempts", 3)],
+)
+def test_the_broadening_settings_have_their_defaults(
+    setting: str, default: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(f"JOBLER_{setting.upper()}", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert getattr(settings, setting) == default
+
+
+@pytest.mark.parametrize(
+    ("setting", "refused_value"),
+    [
+        ("strong_match_score", "-1"),
+        ("strong_match_score", "101"),
+        ("enough_strong_matches", "0"),
+        ("max_search_attempts", "0"),
+        ("max_search_attempts", "6"),
+    ],
+)
+def test_broadening_settings_out_of_bounds_are_refused(
+    setting: str, refused_value: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(f"JOBLER_{setting.upper()}", refused_value)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

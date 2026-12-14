@@ -1,6 +1,6 @@
 """The Source Adapter Protocol: what every Source's adapter promises the rest of Jobler.
 
-An adapter returns the Listings its Source reports for some keywords, in the Source's order and
+An adapter returns the Listings its Source reports for a query, in the Source's order and
 with no identity repeated. A failed fetch raises SourceFetchError instead of returning part of a
 list; a single job the adapter cannot turn into a valid Listing is skipped.
 """
@@ -18,7 +18,16 @@ class SourceAdapter(Protocol):
     @property
     def terms(self) -> SourceTerms: ...
 
-    async def fetch_listings(self, keywords: str) -> tuple[Listing, ...]: ...
+    async def fetch_listings(self, query: SourceQuery) -> tuple[Listing, ...]:
+        """The Listings for the query, which the adapter writes in its Source's own syntax."""
+        ...
+
+
+@dataclass(frozen=True)
+class SourceQuery:
+    """One query a Search sends every Source: a title, alone or with key skills."""
+
+    terms: tuple[str, ...]
 
 
 class JsonFetcher(Protocol):

@@ -6,15 +6,17 @@ from datetime import UTC, datetime
 import pytest
 
 from jobler.contexts.candidate.profile import LocationPreferences, Profile, RemotePreference
+from jobler.contexts.job_discovery.filters import RetrievalFilters
 from jobler.contexts.job_discovery.in_memory_job_store import InMemoryJobStore
 from jobler.contexts.job_discovery.listing import Listing
 from jobler.contexts.matching.cross_encoder_reranker import CrossEncoderReranker
 from jobler.contexts.matching.judge import LlmJudge
+from jobler.contexts.matching.match import Match
 from jobler.infrastructure.langchain_embedder import EmbedderConnection, LangChainEmbedder
 from jobler.infrastructure.langchain_structured_llm import LangChainStructuredLlm, LlmConnection
 from jobler.infrastructure.llm_cache import CachingStructuredLlm, InMemoryLlmCache
 from jobler.settings import Settings
-from jobler.workflows.ranking import RankingServices, rank_jobs
+from jobler.workflows.ranking import RankingServices, judge_job, shortlist_jobs
 
 pytestmark = [pytest.mark.ollama, pytest.mark.models]
 
@@ -90,13 +92,21 @@ async def test_the_fit_job_ranks_first_and_scores_at_least_60(make_listing: Make
     now = datetime.now(UTC)
     await job_store.save_listings(synthetic_listings(make_listing), now)
 
-    ranked = await rank_jobs(PROFILE, job_store, services, lambda: now)
+    shortlist = await shortlist_jobs(PROFILE, (), RetrievalFilters(), job_store, services, now)
+    match_by_title = {
+        stored.job.title: await judge_job(PROFILE, stored, services.judge) for stored in shortlist
+    }
     await chat_model.aclose()
     await embedder.aclose()
 
-    match_by_title = {each.stored_job.job.title: each.match for each in ranked}
+    best_title = max(match_by_title, key=lambda title: _score_of(match_by_title[title]))
+    fit_match = match_by_title["Senior Python Backend Engineer"]
     pastry_match = match_by_title["Pastry Chef"]
-    assert ranked[0].stored_job.job.title == "Senior Python Backend Engineer"
-    assert ranked[0].match is not None
-    assert ranked[0].match.score >= 60
+    assert best_title == "Senior Python Backend Engineer"
+    assert fit_match is not None
+    assert fit_match.score >= 60
     assert pastry_match is None or pastry_match.score < 60
+
+
+def _score_of(match: Match | None) -> int:
+    return -1 if match is None else match.score

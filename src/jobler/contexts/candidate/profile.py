@@ -6,6 +6,7 @@ a title. Every text is stripped of surrounding spaces, and empty list items are 
 """
 
 import re
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Annotated
 
@@ -21,7 +22,7 @@ def _without_empty_texts(texts: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(text for text in texts if text)
 
 
-def _without_duplicates_ignoring_case(texts: tuple[str, ...]) -> tuple[str, ...]:
+def unique_ignoring_case(texts: Iterable[str]) -> tuple[str, ...]:
     """Keep the first spelling of each text, so "Python" and "python" count once."""
     first_spelling_by_folded_text: dict[str, str] = {}
     for text in texts:
@@ -41,7 +42,7 @@ def _as_country_codes(texts: tuple[str, ...]) -> tuple[str, ...]:
 
 
 type CleanTexts = Annotated[tuple[str, ...], AfterValidator(_without_empty_texts)]
-type UniqueTexts = Annotated[CleanTexts, AfterValidator(_without_duplicates_ignoring_case)]
+type UniqueTexts = Annotated[CleanTexts, AfterValidator(unique_ignoring_case)]
 type CountryCodes = Annotated[CleanTexts, AfterValidator(_as_country_codes)]
 
 

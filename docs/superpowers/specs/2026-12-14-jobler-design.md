@@ -132,7 +132,11 @@ Researched 2026-12-14. Each source is an **adapter** behind one shared interface
 
 ## 8. How a search works (LangGraph search graph)
 
-On "Search now", the API starts the search graph and streams its progress to the UI. The state carries the profile, the filters, the queries tried, the candidates and the attempt count. A **Postgres checkpointer** saves the state after every node. A search interrupted by a crash or restart can resume from its last checkpoint without re-fetching, and each Search's checkpoints are its audit trail.
+On "Search now", the API starts the search graph as a background task, returns the Search's ID at once, and streams its progress to the UI. The state carries the profile snapshot, the filters, the Query Plans, the queries tried, the Shortlist, the Matches and the attempt count; Job texts and vectors stay in the store. A **Postgres checkpointer** saves the state after every node, and each Search's checkpoints are its audit trail.
+
+- **One Search at a time,** guarded by a Postgres advisory lock on the Search for the whole run.
+- **Interrupted, never stuck:** a Search stopped by an unreachable model, an unreachable database, a bug, a shutdown or a crashed process is marked interrupted with that reason. Transient model and database errors are retried first.
+- **Resumed by the Candidate:** an interrupted Search resumes from its last checkpoint through the API, without fetching or judging again. It is never resumed automatically at startup (milestone 4 spec).
 
 1. **Plan queries:** a Qwen call with structured output returns a typed list of titles and keywords, for example "Backend Engineer" plus "Python Developer", "API Engineer" and key skills, adapted to each source's query syntax.
 2. **Fetch:** call every enabled adapter concurrently (async httpx), respecting rate limits. A failing source is recorded and skipped; it never fails the whole search.
@@ -144,10 +148,10 @@ On "Search now", the API starts the search graph and streams its progress to the
      - The full directory pass is expected to take a few minutes (to be measured and shown in the UI).
 3. **Normalise and dedupe:** map every source's fields to one Job model. Merge the same job seen on several sources (match on normalised company + title + location, with description similarity as a tie-breaker) and keep every source link. Drop expired jobs.
 4. **Injection scan:** every new Job's description passes through the prompt-injection classifier (§10a). Flagged Jobs stay listed with a warning and are judged without their description.
-5. **Retrieve and rank:** embed new jobs with `qwen3-embedding:0.6b`, then run hybrid search in PostgreSQL. Full-text search (keyword) and pgvector (meaning) results are combined with reciprocal rank fusion in one SQL query. Filters apply here. The **reranker** then reorders the top 200 against the profile.
+5. **Retrieve and rank:** embed new jobs with `qwen3-embedding:0.6b`, then run hybrid search in PostgreSQL. Full-text search (keyword) and pgvector (meaning) results are combined with reciprocal rank fusion in one SQL query. The keyword ranking reads the profile's title and skills plus every Query Plan's terms, so Broadening reaches new Jobs. Filters apply here, on both rankings. The **reranker** then reorders the top 200 against the profile.
 6. **Judge:** Qwen, with structured output, scores the top N (default 40) and returns a typed result: score 0–100, matched skills, missing skills, seniority fit, location fit, one-paragraph reason.
 7. **Enough?** If fewer than a threshold number of jobs score above the minimum (default: 10 jobs ≥ 60), broaden the queries (wider titles, fewer keywords, nearby seniority) and loop back to step 2. The loop stops after at most 3 attempts.
-8. **Done:** store results, mark jobs new since the last search, and return the ranked list.
+8. **Done:** store results, and return the ranked list. A Job is new when it was first seen after the previous Search completed, computed when the result is read.
 
 **Responsiveness:** the graph's stream is relayed by the API as Server-Sent Events.
 - Ranked results (hybrid retrieval, step 5) appear in the UI as soon as they exist.

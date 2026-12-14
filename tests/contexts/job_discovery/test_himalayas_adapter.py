@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -9,13 +10,19 @@ import pytest
 import respx
 from source_adapter_contract import SourceAdapterContract
 
-from jobler.contexts.job_discovery.source_adapter import SourceAdapter, SourceFetchError
+from jobler.contexts.job_discovery.listing import Salary, Workplace
+from jobler.contexts.job_discovery.source_adapter import (
+    SourceAdapter,
+    SourceFetchError,
+    SourceQuery,
+)
 from jobler.contexts.job_discovery.sources.himalayas import HIMALAYAS_TERMS, HimalayasAdapter
 from jobler.infrastructure.http_client import PacedHttpClient
 
 SEARCH_URL = "https://himalayas.app/jobs/api/search"
 JOB_GUID = "https://himalayas.app/companies/acme/jobs/backend-engineer"
 FULL_PAGE_SIZE = 20
+PYTHON = SourceQuery(("python",))
 
 
 def himalayas_job(**overrides: Any) -> dict[str, Any]:  # noqa: ANN401 - each override is any job field
@@ -97,7 +104,7 @@ class TestHimalayasAdapterMeetsTheContract(SourceAdapterContract):
 async def test_a_job_becomes_a_listing_field_by_field(respx_mock: respx.MockRouter) -> None:
     serve_pages(respx_mock, [[himalayas_job()]])
 
-    [listing] = await adapter().fetch_listings("python")
+    [listing] = await adapter().fetch_listings(PYTHON)
 
     assert listing.source == "himalayas"
     assert listing.source_job_id == JOB_GUID
@@ -118,7 +125,7 @@ async def test_a_job_open_worldwide_reads_remote_worldwide(
         del job["locationRestrictions"]
     serve_pages(respx_mock, [[job]])
 
-    [listing] = await adapter().fetch_listings("python")
+    [listing] = await adapter().fetch_listings(PYTHON)
 
     assert listing.location == "Remote, worldwide"
 
@@ -132,7 +139,7 @@ async def test_a_job_without_an_expiry_date_never_expires(
         del job["expiryDate"]
     serve_pages(respx_mock, [[job]])
 
-    [listing] = await adapter().fetch_listings("python")
+    [listing] = await adapter().fetch_listings(PYTHON)
 
     assert listing.expires_at is None
 
@@ -140,23 +147,23 @@ async def test_a_job_without_an_expiry_date_never_expires(
 async def test_a_job_limited_to_countries_names_them(respx_mock: respx.MockRouter) -> None:
     serve_pages(respx_mock, [[himalayas_job(locationRestrictions=["Canada", "United Kingdom"])]])
 
-    [listing] = await adapter().fetch_listings("python")
+    [listing] = await adapter().fetch_listings(PYTHON)
 
     assert listing.location == "Remote: Canada, United Kingdom"
 
 
-async def test_the_keywords_and_page_reach_himalayas(respx_mock: respx.MockRouter) -> None:
+async def test_himalayas_sends_the_terms_as_plain_keywords(respx_mock: respx.MockRouter) -> None:
     route = serve_pages(respx_mock, [])
 
-    await adapter().fetch_listings("python developer")
+    await adapter().fetch_listings(SourceQuery(("Backend Engineer", "Python")))
 
-    assert dict(route.calls[0].request.url.params) == {"q": "python developer", "page": "1"}
+    assert dict(route.calls[0].request.url.params) == {"q": "Backend Engineer Python", "page": "1"}
 
 
 async def test_a_short_page_does_not_end_the_walk(respx_mock: respx.MockRouter) -> None:
     route = serve_pages(respx_mock, [[job_with_id(1)], [job_with_id(2)]])
 
-    listings = await adapter().fetch_listings("python")
+    listings = await adapter().fetch_listings(PYTHON)
 
     assert len(listings) == 2
     assert route.call_count == 3
@@ -169,7 +176,7 @@ async def test_the_walk_stops_after_five_pages(respx_mock: respx.MockRouter) -> 
     ]
     route = serve_pages(respx_mock, pages)
 
-    listings = await adapter().fetch_listings("python")
+    listings = await adapter().fetch_listings(PYTHON)
 
     assert len(listings) == 100
     assert route.call_count == 5
@@ -179,7 +186,7 @@ async def test_a_job_on_two_pages_comes_back_once(respx_mock: respx.MockRouter) 
     first, second = job_with_id(1), job_with_id(2)
     serve_pages(respx_mock, [[first], [first, second]])
 
-    listings = await adapter().fetch_listings("python")
+    listings = await adapter().fetch_listings(PYTHON)
 
     assert [listing.source_job_id for listing in listings] == [first["guid"], second["guid"]]
 
@@ -193,7 +200,7 @@ async def test_a_job_that_cannot_be_a_listing_is_skipped(respx_mock: respx.MockR
     good = job_with_id(4)
     serve_pages(respx_mock, [[blank_title, no_guid, no_posting_date, not_an_object, good]])
 
-    listings = await adapter().fetch_listings("python")
+    listings = await adapter().fetch_listings(PYTHON)
 
     assert [listing.source_job_id for listing in listings] == [good["guid"]]
 
@@ -216,7 +223,7 @@ async def test_a_job_with_a_wrongly_typed_field_is_skipped(
     good = job_with_id(2)
     serve_pages(respx_mock, [[himalayas_job(**malformed), good]])
 
-    listings = await adapter().fetch_listings("python")
+    listings = await adapter().fetch_listings(PYTHON)
 
     assert [listing.source_job_id for listing in listings] == [good["guid"]]
 
@@ -228,7 +235,7 @@ async def test_a_body_without_a_jobs_list_raises(
     respx_mock.get(SEARCH_URL).respond(json=body)
 
     with pytest.raises(SourceFetchError):
-        await adapter().fetch_listings("python")
+        await adapter().fetch_listings(PYTHON)
 
 
 class FetcherReturning:
@@ -244,6 +251,87 @@ class FetcherReturning:
 async def test_the_adapter_reads_from_any_json_fetcher() -> None:
     fetcher = FetcherReturning({"jobs": [himalayas_job()]})
 
-    listings = await HimalayasAdapter(fetcher).fetch_listings("python")
+    listings = await HimalayasAdapter(fetcher).fetch_listings(PYTHON)
 
     assert [listing.source_job_id for listing in listings] == [JOB_GUID]
+
+
+@pytest.mark.parametrize(
+    ("restrictions", "countries", "is_restricted_to_unknown_countries"),
+    [
+        (["Canada", "United States"], ("CA", "US"), False),
+        (["Canada", "Atlantis"], ("CA",), False),
+        (["Atlantis"], (), True),
+        ([], (), False),
+    ],
+)
+async def test_country_restrictions_become_country_codes(
+    respx_mock: respx.MockRouter,
+    restrictions: list[str],
+    countries: tuple[str, ...],
+    is_restricted_to_unknown_countries: bool,  # noqa: FBT001 - a parametrized expectation
+) -> None:
+    serve_pages(respx_mock, [[himalayas_job(locationRestrictions=restrictions)]])
+
+    [listing] = await adapter().fetch_listings(PYTHON)
+
+    assert listing.countries == countries
+    assert listing.is_restricted_to_unknown_countries is is_restricted_to_unknown_countries
+
+
+async def test_an_unknown_country_name_is_logged_and_the_listing_kept(
+    respx_mock: respx.MockRouter, caplog: pytest.LogCaptureFixture
+) -> None:
+    serve_pages(respx_mock, [[himalayas_job(locationRestrictions=["Atlantis"])]])
+
+    [listing] = await adapter().fetch_listings(PYTHON)
+
+    assert listing.location == "Remote: Atlantis"
+    assert "Atlantis" in caplog.text
+
+
+async def test_a_yearly_salary_is_read_with_exact_amounts(respx_mock: respx.MockRouter) -> None:
+    job = himalayas_job(minSalary=75000, maxSalary=90000.5, currency="USD", salaryPeriod="annual")
+    serve_pages(respx_mock, [[job]])
+
+    [listing] = await adapter().fetch_listings(PYTHON)
+
+    assert listing.salary == Salary(
+        minimum=Decimal(75000), maximum=Decimal("90000.5"), currency="USD", is_yearly=True
+    )
+
+
+async def test_an_hourly_salary_is_not_yearly(respx_mock: respx.MockRouter) -> None:
+    job = himalayas_job(minSalary=50, maxSalary=None, currency="USD", salaryPeriod="hourly")
+    serve_pages(respx_mock, [[job]])
+
+    [listing] = await adapter().fetch_listings(PYTHON)
+
+    assert listing.salary is not None
+    assert listing.salary.is_yearly is False
+
+
+@pytest.mark.parametrize(
+    "salary_fields",
+    [
+        {"minSalary": None, "maxSalary": None, "currency": "USD"},
+        {"minSalary": 75000, "maxSalary": 90000, "currency": None},
+        {},
+    ],
+)
+async def test_a_salary_without_an_amount_or_currency_is_none(
+    respx_mock: respx.MockRouter, salary_fields: dict[str, Any]
+) -> None:
+    serve_pages(respx_mock, [[himalayas_job(salaryPeriod="annual", **salary_fields)]])
+
+    [listing] = await adapter().fetch_listings(PYTHON)
+
+    assert listing.salary is None
+
+
+async def test_every_himalayas_listing_is_remote(respx_mock: respx.MockRouter) -> None:
+    serve_pages(respx_mock, [[himalayas_job()]])
+
+    [listing] = await adapter().fetch_listings(PYTHON)
+
+    assert listing.workplace is Workplace.REMOTE

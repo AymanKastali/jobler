@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from job_store_contract import SEEN_AT, JobStoreContract
@@ -12,11 +13,13 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from jobler.contexts.job_discovery.filters import CountryScope, MinimumSalary, RetrievalFilters
 from jobler.contexts.job_discovery.job_store import EMBEDDING_DIMENSIONS, JobStore
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Workplace
 from jobler.contexts.job_discovery.postgres_job_store import (
     _HYBRID_RETRIEVAL,
     PostgresJobStore,
+    _filter_parameters,
 )
 from jobler.infrastructure.database import create_database_engine, create_session_factory
 
@@ -90,8 +93,25 @@ async def test_stored_dates_come_back_in_utc_whatever_timezone_the_client_asks_f
     assert stored.job.posted_at.utcoffset() == timedelta(0)
 
 
+EVERY_FILTER = RetrievalFilters(
+    country_scope=CountryScope(
+        countries=frozenset({"DE"}), remote_allowed=True, remote_countries=frozenset({"DE"})
+    ),
+    workplaces=frozenset({Workplace.REMOTE}),
+    posted_after=SEEN_AT,
+    sources=frozenset({"himalayas"}),
+    companies=frozenset({"acme"}),
+    min_salary=MinimumSalary(amount=Decimal(1), currency="EUR"),
+    include_keywords=("C++",),
+    exclude_keywords=("PHP",),
+)
+
+
+@pytest.mark.parametrize(
+    "filters", [RetrievalFilters(), EVERY_FILTER], ids=["unfiltered", "filtered"]
+)
 async def test_the_vector_ranking_reads_the_hnsw_index(
-    session_factory: async_sessionmaker[AsyncSession],
+    session_factory: async_sessionmaker[AsyncSession], filters: RetrievalFilters
 ) -> None:
     # On empty tables a full scan is cheapest, so it is switched off: the plan then shows whether
     # the query can use the index at all.
@@ -105,6 +125,7 @@ async def test_the_vector_ranking_reads_the_hnsw_index(
         "arm_size": 200,
         "rrf_k": 60,
         "limit": 200,
+        **_filter_parameters(filters),
     }
     async with session_factory() as session, session.begin():
         connection = await session.connection()

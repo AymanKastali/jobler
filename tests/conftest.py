@@ -12,7 +12,7 @@ from postgres_test_database import (
     require_test_database,
 )
 
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Workplace
 
 
 @pytest.fixture
@@ -28,6 +28,7 @@ def make_listing() -> Callable[..., Listing]:
             "location": "Remote",
             "description": "Build APIs.",
             "url": "https://himalayas.app/jobs/job-1",
+            "workplace": Workplace.REMOTE,
             "posted_at": datetime(2026, 12, 1, tzinfo=UTC),
         }
         return Listing(**(fields | overrides))

@@ -50,8 +50,11 @@ Each Source Adapter is an **anti-corruption layer**: it translates a Source's ow
 | **Low-detail Job** | A Job whose only Listings carry a snippet, not a full description (e.g. Jooble). Its Match is marked less certain. | — |
 | **Expired at source** | The Listing no longer exists at its Source, or its Source's expiry date has passed. Untracked Jobs are then deleted; tracked Jobs stay as the Candidate's records. | stale, dead |
 | **Coverage Gap** | A region or market with no legal Source of full listings. Stated openly in the UI and README. | — |
-| **Search** | One on-demand run of the search loop, with its Filters, Query Plans and results. | query (for the whole run), sync |
-| **Filters** | Constraints the Candidate sets on a Search: country, workplace, minimum Match Score, date posted, Source, company, salary, keywords. | criteria |
+| **Search** | One on-demand run of the search loop, with its Filters, Query Plans and results. Running, completed or interrupted. | query (for the whole run), sync |
+| **Search attempt** | One pass of plan, fetch, rank and judge within a Search. Broadening starts the next. | iteration, round |
+| **Interrupted Search** | A Search that stopped before finishing, with a reason (model unreachable, store unreachable, unexpected, restarted, shutdown), that the Candidate can resume from its last checkpoint. | failed search, crashed search |
+| **Filters** | Constraints the Candidate sets on a Search: country, workplace, minimum Match Score, date posted, Source, company, salary, keywords. A Job a Source did not describe (no salary, say) is never filtered out for it. | criteria |
+| **Workplace** | Where a Job's work happens: remote, hybrid or on-site. | work mode, location type |
 | **Country Scope** | Countries a Search covers: the country Filter if set, else the Profile's preferred countries, plus remote Jobs. | — |
 | **Query Plan** | The titles and keywords the LLM derives from the Profile for one Search attempt, adapted to each Source. | expansion |
 | **Broadening** | Loosening the Query Plan when a Search attempt finds too few strong Matches. | retry (alone) |
@@ -69,7 +72,8 @@ Each Source Adapter is an **anti-corruption layer**: it translates a Source's ow
 | **Match Score** | 0–100 fit of a Job to the Profile. | relevance, similarity |
 | **Match Reasons** | Matched skills, missing skills, seniority fit, location fit, and a short explanation. | — |
 | **Fit** | How well one side of a Job suits the Profile: strong, partial, weak or unknown. Used for seniority fit and location fit in Match Reasons. | — |
-| **New Job** | A Job first seen since the previous Search. | — |
+| **Strong Match** | A Match whose Match Score reaches the strong threshold (default 60). Broadening counts these. | good match |
+| **New Job** | A Job first seen since the previous Search completed. | — |
 | **Match Rating** | The Candidate's own relevance label for one Job against their Profile, collected to evaluate ranking. | annotation, label (in domain code) |
 
 ### Application Tracking

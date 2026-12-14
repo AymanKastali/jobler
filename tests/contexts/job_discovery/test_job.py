@@ -2,11 +2,12 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 
 from jobler.contexts.job_discovery.job import Attribution, Job
-from jobler.contexts.job_discovery.listing import Listing
+from jobler.contexts.job_discovery.listing import Listing, Salary, Workplace
 
 
 def test_a_job_shows_its_first_listings_details(make_listing: Callable[..., Listing]) -> None:
@@ -75,3 +76,18 @@ def test_job_text_leads_with_title_company_and_location(
     job = Job((make_listing(description="<b>Build</b> APIs."),))
 
     assert job.text == "Backend Engineer\nCompany: Acme\nLocation: Remote\n\nBuild APIs."
+
+
+def test_a_job_shows_its_first_listings_countries_workplace_and_salary(
+    make_listing: Callable[..., Listing],
+) -> None:
+    salary = Salary(minimum=Decimal(50000), maximum=Decimal(60000), currency="EUR", is_yearly=True)
+    first = make_listing(countries=("DE", "FR"), workplace=Workplace.HYBRID, salary=salary)
+    second = make_listing(source="remotive", workplace=Workplace.REMOTE)
+
+    job = Job(listings=(first, second))
+
+    assert job.countries == ("DE", "FR")
+    assert job.is_restricted_to_unknown_countries is False
+    assert job.workplace is Workplace.HYBRID
+    assert job.salary == salary
