@@ -23,6 +23,14 @@ A local-first job search tool that searches legal job sources for the Candidate,
 - **8 GB VRAM:** the reranker, the injection scanner and Docling default to CPU through settings; never hard-code a device.
 - **A new AI library needs a row in the design's §9 table** (the problem it solves) before it enters `pyproject.toml`.
 
+## Clean code
+
+The code is read by reviewers, so each stage stays a small, named, readable unit.
+
+- **Load the `clean-code` skill before writing or changing `src/`.** Names come from `CONTEXT.md`.
+- **One clean-code review of the whole change before its commit:** run the `clean-code-reviewer` agent on the uncommitted change, fix what holds up, run `make check`, then commit.
+- **Python 3.14 only.** Use modern syntax (PEP 695 generics, `type` aliases, PEP 649 deferred annotations; no `from __future__ import annotations`).
+
 ## Privacy
 
 - The Candidate's CVs and uploads live under `data/`, the database in a Docker volume, and secrets in `.env`. All of them stay out of git.
