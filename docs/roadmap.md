@@ -22,7 +22,7 @@ A Search fetches Listings from one Source, stores them as Jobs in Postgres and r
 
 | Status | Spec | Plan | PR |
 |---|---|---|---|
-| building | [models](superpowers/specs/2026-12-14-job-discovery-models-design.md), [milestone 1](superpowers/specs/2026-12-14-milestone-1-one-source-end-to-end-design.md) | [models](superpowers/plans/2026-12-14-job-discovery-models.md), [milestone 1](superpowers/plans/2026-12-14-milestone-1-one-source-end-to-end.md) | [#4](https://github.com/AymanKastali/jobler/pull/4) (models), [#5](https://github.com/AymanKastali/jobler/pull/5) (fetch), [#6](https://github.com/AymanKastali/jobler/pull/6) (store) |
+| done | [models](superpowers/specs/2026-12-14-job-discovery-models-design.md), [milestone 1](superpowers/specs/2026-12-14-milestone-1-one-source-end-to-end-design.md) | [models](superpowers/plans/2026-12-14-job-discovery-models.md), [milestone 1](superpowers/plans/2026-12-14-milestone-1-one-source-end-to-end.md) | [#4](https://github.com/AymanKastali/jobler/pull/4) (models), [#5](https://github.com/AymanKastali/jobler/pull/5) (fetch), [#6](https://github.com/AymanKastali/jobler/pull/6) (store), [#7](https://github.com/AymanKastali/jobler/pull/7) (search and API) |
 
 ## Later milestones
 
