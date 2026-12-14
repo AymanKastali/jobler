@@ -5,13 +5,13 @@ own connection, so it holds across processes and frees itself if the holder dies
 """
 
 import logging
-from collections.abc import AsyncGenerator, Sequence
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
 
 from sqlalchemy import Boolean, Column, ForeignKey, Identity, Index, Integer, Text, func, text
-from sqlalchemy.dialects.postgresql import JSONB, insert
+from sqlalchemy.dialects.postgresql import JSONB, Insert, insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from sqlmodel import Field, SQLModel, col, select, update
@@ -79,9 +79,10 @@ class PostgresSearchStore:
         self._engine = engine
         self._session_factory = create_session_factory(engine)
 
-    async def create(
+    @asynccontextmanager
+    async def create_holding_run_lock(
         self, filters: Filters, *, remote_excluded_by_profile: bool, started_at: datetime
-    ) -> int:
+    ) -> AsyncGenerator[int]:
         new_search = insert(_SearchRow).values(
             status=SearchStatus.RUNNING.value,
             filters=filters.model_dump(mode="json"),
@@ -91,12 +92,24 @@ class PostgresSearchStore:
             remote_excluded_by_profile=remote_excluded_by_profile,
             started_at=started_at,
         )
+
+        async def insert_and_lock(connection: AsyncConnection) -> int:
+            return await self._insert_and_lock(connection, new_search)
+
+        async with self._holding_run_lock(insert_and_lock) as search_id:
+            yield search_id
+
+    async def _insert_and_lock(self, connection: AsyncConnection, new_search: Insert) -> int:
+        """Insert the Search and take its lock in one transaction, so the row becomes visible
+        only once its lock is already held."""
         try:
-            async with self._session_factory() as session, session.begin():
-                result = await session.exec(new_search.returning(col(_SearchRow.id)))
-                return result.scalar_one()
+            async with connection.begin():
+                result = await connection.execute(new_search.returning(col(_SearchRow.id)))
+                search_id = result.scalar_one()
+                await _take_run_lock(connection, search_id)
         except IntegrityError as error:
             raise await self._already_running_from(error) from error
+        return search_id
 
     async def _already_running_from(self, error: IntegrityError) -> SearchAlreadyRunning:
         """The refusal a breach of the one-running-Search index means; any other error re-raised."""
@@ -227,37 +240,63 @@ class PostgresSearchStore:
             result = await session.exec(latest_earlier_finish)
             return result.one()
 
-    def hold_run_lock(self, search_id: int) -> AbstractAsyncContextManager[None]:
-        return self._run_lock(search_id)
+    @asynccontextmanager
+    async def hold_run_lock(self, search_id: int) -> AsyncGenerator[None]:
+        async def lock_search(connection: AsyncConnection) -> int:
+            async with connection.begin():
+                await _take_run_lock(connection, search_id)
+            return search_id
+
+        async with self._holding_run_lock(lock_search):
+            yield
 
     @asynccontextmanager
-    async def _run_lock(self, search_id: int) -> AsyncGenerator[None]:
-        # A session-level advisory lock lives as long as its connection, so the lock gets a
-        # connection of its own, outside any transaction, for the whole run.
-        lock_keys = {"namespace": _SEARCH_RUN_LOCK_NAMESPACE, "search_id": search_id}
+    async def _holding_run_lock(
+        self, take_lock: Callable[[AsyncConnection], Awaitable[int]]
+    ) -> AsyncGenerator[int]:
+        """Hold the run lock that take_lock takes, and returns the Search ID of, until exit.
+
+        A session-level advisory lock lives as long as its connection, so the lock gets a
+        connection of its own, which holds no transaction while the run goes on. A rollback does
+        not free the lock, so if taking it fails after Postgres granted it, as when its commit is
+        cancelled, the connection is closed rather than pooled, and Postgres frees the lock.
+        """
         async with self._engine.connect() as connection:
-            result = await connection.execute(_TRY_RUN_LOCK, lock_keys)
-            is_locked_by_us = result.scalar_one()
-            await connection.commit()
-            if not is_locked_by_us:
-                message = f"Search {search_id} is being advanced by another runner"
-                raise SearchLocked(message)
             try:
-                yield
+                search_id = await take_lock(connection)
+            except BaseException:
+                await connection.invalidate()
+                raise
+            try:
+                yield search_id
             finally:
-                await _release_run_lock(connection, lock_keys)
+                await _release_run_lock(connection, search_id)
 
 
-async def _release_run_lock(connection: AsyncConnection, lock_keys: dict[str, int]) -> None:
+async def _take_run_lock(connection: AsyncConnection, search_id: int) -> None:
+    """Take the Search's session-level lock, which outlives the transaction it is taken in."""
+    result = await connection.execute(_TRY_RUN_LOCK, _run_lock_keys(search_id))
+    is_locked_by_us = result.scalar_one()
+    if not is_locked_by_us:
+        message = f"Search {search_id} is being advanced by another runner"
+        raise SearchLocked(message)
+
+
+async def _release_run_lock(connection: AsyncConnection, search_id: int) -> None:
     """Free the lock; a lost connection has freed it already, so its error is only logged.
 
     Raising here would hide the error that ended the run, which is the one worth reporting.
     """
     try:
-        await connection.execute(_RELEASE_RUN_LOCK, lock_keys)
+        await connection.execute(_RELEASE_RUN_LOCK, _run_lock_keys(search_id))
         await connection.commit()
     except STORE_UNREACHABLE_ERRORS:
         _logger.warning("the run lock's connection was lost; Postgres has freed the lock")
+
+
+def _run_lock_keys(search_id: int) -> dict[str, int]:
+    """The two advisory-lock keys of a Search's run lock."""
+    return {"namespace": _SEARCH_RUN_LOCK_NAMESPACE, "search_id": search_id}
 
 
 async def _locked_search_row(session: AsyncSession, search_id: int) -> _SearchRow:

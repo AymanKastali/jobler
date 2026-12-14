@@ -1,12 +1,20 @@
 """The background runner on real Postgres stores and the Postgres checkpointer."""
 
 import asyncio
-from collections.abc import AsyncIterator
-from contextlib import suppress
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime
 
 import pytest
 from postgres_test_database import session_factory_on_empty_tables
-from search_fakes import NOW, PROFILE, ConstantJudge, CountingSourceAdapter, search_services
+from search_fakes import (
+    NOW,
+    PROFILE,
+    ConstantJudge,
+    CountingSourceAdapter,
+    create_running_search,
+    search_services,
+)
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from jobler.contexts.candidate.profile_store import InMemoryProfileStore
@@ -75,6 +83,61 @@ async def wait_until_finished(search_store: SearchStore, search_id: int) -> Stor
             await asyncio.sleep(0.05)
 
 
+async def no_sweep() -> None:
+    pass
+
+
+class SweepingStoreRightAfterCreate(PostgresSearchStore):
+    """Runs another runner's orphan sweep the moment a new Search is created, and records what
+    the sweep left: the window in which a second start would sweep first."""
+
+    def __init__(self, engine: AsyncEngine) -> None:
+        super().__init__(engine)
+        self.sweep_orphans: Callable[[], Awaitable[None]] = no_sweep
+        self.status_after_sweep: SearchStatus | None = None
+
+    @asynccontextmanager
+    async def create_holding_run_lock(  # ty: ignore[invalid-method-override]
+        self, filters: Filters, *, remote_excluded_by_profile: bool, started_at: datetime
+    ) -> AsyncIterator[int]:
+        async with super().create_holding_run_lock(
+            filters, remote_excluded_by_profile=remote_excluded_by_profile, started_at=started_at
+        ) as search_id:
+            await self.sweep_orphans()
+            swept = await self.get(search_id)
+            assert swept is not None
+            self.status_after_sweep = swept.status
+            yield search_id
+
+
+async def test_another_runners_orphan_sweep_leaves_a_search_being_started_running(
+    engine: AsyncEngine, test_database_url: str
+) -> None:
+    search_store = SweepingStoreRightAfterCreate(engine)
+    services = search_services(
+        source_adapters=[CountingSourceAdapter()],
+        judge=ConstantJudge(),
+        job_store=PostgresJobStore(create_session_factory(engine)),
+        search_store=search_store,
+    )
+
+    async with postgres_workflow_runner(search_workflow(services), test_database_url) as workflow:
+        runner = BackgroundSearchRunner(
+            workflow, services, await saved_profile_store(), SearchEventBroker()
+        )
+        other_runner = BackgroundSearchRunner(
+            workflow,
+            postgres_services(engine, CountingSourceAdapter(), ConstantJudge()),
+            InMemoryProfileStore(),
+            SearchEventBroker(),
+        )
+        search_store.sweep_orphans = other_runner.interrupt_orphans
+        search_id = await runner.start(Filters())
+        await wait_until_finished(search_store, search_id)
+
+    assert search_store.status_after_sweep is SearchStatus.RUNNING
+
+
 async def test_a_second_resume_while_the_lock_is_held_is_refused(
     engine: AsyncEngine, test_database_url: str
 ) -> None:
@@ -130,8 +193,8 @@ async def test_startup_leaves_a_search_alone_whose_lock_another_process_holds(
     engine: AsyncEngine, test_database_url: str
 ) -> None:
     services = postgres_services(engine, CountingSourceAdapter(), ConstantJudge())
-    search_id = await services.search_store.create(
-        Filters(), remote_excluded_by_profile=False, started_at=NOW
+    search_id = await create_running_search(
+        services.search_store, Filters(), remote_excluded_by_profile=False, started_at=NOW
     )
     other_engine = create_database_engine(test_database_url)
 

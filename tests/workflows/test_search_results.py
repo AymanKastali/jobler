@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from ranking_fakes import match_scoring
+from search_fakes import create_running_search
 
 from jobler.contexts.job_discovery.filters import Filters, MinimumSalary
 from jobler.contexts.job_discovery.in_memory_job_store import InMemoryJobStore
@@ -22,8 +23,8 @@ NO_FILTERS = Filters()
 async def start_search(
     search_store: InMemorySearchStore, started_at: datetime, filters: Filters = NO_FILTERS
 ) -> int:
-    return await search_store.create(
-        filters, remote_excluded_by_profile=False, started_at=started_at
+    return await create_running_search(
+        search_store, filters, remote_excluded_by_profile=False, started_at=started_at
     )
 
 

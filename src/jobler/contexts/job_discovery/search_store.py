@@ -119,10 +119,15 @@ class SearchLocked(Exception):
 class SearchStore(Protocol):
     """Keeps Searches, their attempts and their Matches."""
 
-    async def create(
+    def create_holding_run_lock(
         self, filters: Filters, *, remote_excluded_by_profile: bool, started_at: datetime
-    ) -> int:
-        """A new running Search's ID; raises SearchAlreadyRunning while another one runs."""
+    ) -> AbstractAsyncContextManager[int]:
+        """Create a running Search and hold its run lock until the context exits; yields its ID.
+
+        The Search is never seen running with its lock free, so no orphan sweep mistakes a Search
+        being started for one a stopped runner left behind. Raises SearchAlreadyRunning while
+        another Search runs.
+        """
         ...
 
     async def get(self, search_id: int) -> StoredSearch | None: ...

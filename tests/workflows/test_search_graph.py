@@ -11,6 +11,7 @@ from search_fakes import (
     CountingSourceAdapter,
     FailingSourceAdapter,
     ScriptedQueryPlanner,
+    create_running_search,
     limits,
     search_services,
     synthetic_listing,
@@ -56,8 +57,8 @@ NO_FILTERS = Filters()
 
 
 async def run_search(services: SearchServices, filters: Filters = NO_FILTERS) -> list[SearchEvent]:
-    search_id = await services.search_store.create(
-        filters, remote_excluded_by_profile=False, started_at=NOW
+    search_id = await create_running_search(
+        services.search_store, filters, remote_excluded_by_profile=False, started_at=NOW
     )
     initial_state = SearchState(search_id=search_id, profile=PROFILE, filters=filters)
     return await run_definition(search_workflow(services), initial_state)

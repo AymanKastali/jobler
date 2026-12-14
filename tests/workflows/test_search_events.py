@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 from ranking_fakes import match_scoring
+from search_fakes import create_running_search
 
 from jobler.contexts.job_discovery.filters import Filters
 from jobler.contexts.job_discovery.in_memory_job_store import InMemoryJobStore
@@ -106,7 +107,9 @@ async def test_a_full_subscriber_is_dropped_and_publishing_goes_on() -> None:
 @pytest.fixture
 async def search_store() -> InMemorySearchStore:
     store = InMemorySearchStore()
-    await store.create(Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT)
+    await create_running_search(
+        store, Filters(), remote_excluded_by_profile=False, started_at=STARTED_AT
+    )
     return store
 
 
