@@ -1,0 +1,103 @@
+# The single source of truth for every check: git runs these hooks on commit and push, and CI
+# runs exactly the same set through `make check`. Fast checks run on commit; tests and the
+# dependency audit run on push. prek is a faster drop-in for pre-commit.
+# Update pinned revisions with `uv run prek update --cooldown-days 7`.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+# Archify diagrams are generated and their receipts pin the HTML's hash: fixers must not
+# rewrite them, and the hex hashes are not secrets.
+exclude: ^\.archify/
+
+repos:
+  - repo: builtin
+    # These three declare pre-push among their own default stages, which overrides
+    # default_stages; pinning them to pre-commit stops them running twice.
+    hooks:
+      - id: trailing-whitespace
+        stages: [pre-commit]
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        stages: [pre-commit]
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.13
+    hooks:
+      - id: uv-lock
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+        exclude: ^uv\.lock$
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        args: [--persona=regular, --min-severity=medium, --min-confidence=medium]
+
+  # Python tools run from the locked venv, so the hooks, make and CI share one version (pinned
+  # once, in uv.lock), and project-wide checks call the make target that owns the command line.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --quiet ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --quiet ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: ty
+        name: ty check
+        entry: make --silent typecheck
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: bandit
+        name: bandit (security lint)
+        entry: make --silent security
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: import-linter
+        name: import-linter (dependency direction)
+        entry: make --silent imports
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: no-personal-documents
+        name: CVs and other personal documents are never committed
+        entry: CVs and uploads belong in data/ (git-ignored); test fixtures are synthetic text, not PDF or DOCX
+        language: fail
+        files: \.(pdf|docx?)$
+      - id: unit-tests
+        name: unit tests with coverage
+        entry: make test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: dependency-audit
+        name: dependency vulnerability audit
+        entry: make audit
+        language: system
+        pass_filenames: false
+        # Only a dependency change can add a vulnerable package, so a push that touches neither
+        # file skips the network call. CI runs every hook on all files, so each PR is audited.
+        files: ^(uv\.lock|pyproject\.toml)$
+        stages: [pre-push]
