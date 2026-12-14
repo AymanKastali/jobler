@@ -38,7 +38,7 @@ A Search ranks every live Job against the Profile: keyword and vector rankings f
 
 | Status | Spec | Plan | PR |
 |---|---|---|---|
-| building | [milestone 3](superpowers/specs/2026-12-14-milestone-3-ranking-design.md) | [milestone 3](superpowers/plans/2026-12-14-milestone-3-ranking.md) | |
+| building | [milestone 3](superpowers/specs/2026-12-14-milestone-3-ranking-design.md) | [milestone 3](superpowers/plans/2026-12-14-milestone-3-ranking.md) | [#9](https://github.com/AymanKastali/jobler/pull/9) |
 
 ## Later milestones
 
