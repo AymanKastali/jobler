@@ -30,6 +30,7 @@ The code is read by reviewers, so each stage stays a small, named, readable unit
 
 - **Load the `clean-code` skill before writing or changing `src/`.** Names come from `CONTEXT.md`.
 - **One milestone, one branch, one review, one PR.** A plan's parts and tasks are a reading order, not stopping points: build the whole milestone, then stop once for review. Never split a milestone into per-part checkpoints, commits or PRs.
+- **Size a milestone to a moderate pull request:** roughly 1,500–3,000 changed lines and 15–30 files, tests included. A milestone that would go past that is split into two milestones, each still a working end-to-end slice, never cut by layer or file. A plan's tasks are each one behaviour, built test-first in a single red-green-refactor cycle.
 - **One clean-code review of the whole change before its commit:** run the `clean-code-reviewer` agent on the uncommitted change, fix what holds up, run `make check`, then commit.
 - **Python 3.14 only.** Use modern syntax (PEP 695 generics, `type` aliases, PEP 649 deferred annotations; no `from __future__ import annotations`).
 
