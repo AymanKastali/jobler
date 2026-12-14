@@ -6,7 +6,7 @@ from jobler.contexts.candidate.profile import ProfileDraft, ProfileExtraction
 from jobler.infrastructure.structured_llm import StructuredLlm, load_prompt
 
 PROFILE_EXTRACTION_PROMPT = load_prompt(
-    "jobler.contexts.candidate", "profile_extraction", "v1", data_tag="cv"
+    "jobler.contexts.candidate", "profile_extraction", "v1", data_tags=("cv",)
 )
 
 
@@ -26,6 +26,6 @@ class LlmProfileExtractor:
 
     async def extract_profile(self, cv_markdown: str) -> ProfileDraft:
         extraction = await self._structured_llm.generate(
-            PROFILE_EXTRACTION_PROMPT, cv_markdown, ProfileExtraction
+            PROFILE_EXTRACTION_PROMPT, {"cv": cv_markdown}, ProfileExtraction
         )
         return ProfileDraft.model_validate(extraction.model_dump())

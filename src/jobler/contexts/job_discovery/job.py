@@ -7,6 +7,7 @@ first Listing supplies the Job's details.
 
 from dataclasses import dataclass
 from datetime import datetime
+from html.parser import HTMLParser
 
 from jobler.contexts.job_discovery.listing import Listing
 
@@ -41,6 +42,16 @@ class Job:
         return self._first_listing.description
 
     @property
+    def description_text(self) -> str:
+        """The description as plain text: Sources send HTML, and the stored description stays so."""
+        return _plain_text(self.description)
+
+    @property
+    def text(self) -> str:
+        """The Job text that retrieval, Rerank and the Judge read."""
+        return format_job_text(self, self.description_text)
+
+    @property
     def posted_at(self) -> datetime:
         return self._first_listing.posted_at
 
@@ -58,6 +69,46 @@ class Job:
     @property
     def _first_listing(self) -> Listing:
         return self.listings[0]
+
+
+def format_job_text(job: Job, description: str) -> str:
+    """The Job text's layout: title, company and location, then the given description."""
+    return f"{job.title}\nCompany: {job.company}\nLocation: {job.location}\n\n{description}"
+
+
+def _plain_text(html: str) -> str:
+    """The text of the HTML, one line per block, with every run of spaces collapsed."""
+    parser = _TextCollector()
+    parser.feed(html)
+    parser.close()
+    collapsed_lines = (" ".join(line.split()) for line in parser.text().splitlines())
+    return "\n".join(line for line in collapsed_lines if line)
+
+
+class _TextCollector(HTMLParser):
+    """Keeps the text of an HTML document, unescaped, and ends a line at each block tag."""
+
+    _BLOCK_TAGS = frozenset({"p", "br", "li", "div", "h1", "h2", "h3", "h4", "h5", "h6"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._pieces: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:  # noqa: ARG002 - HTMLParser's signature
+        self._end_line_at_block(tag)
+
+    def handle_endtag(self, tag: str) -> None:
+        self._end_line_at_block(tag)
+
+    def handle_data(self, data: str) -> None:
+        self._pieces.append(data)
+
+    def text(self) -> str:
+        return "".join(self._pieces)
+
+    def _end_line_at_block(self, tag: str) -> None:
+        if tag in self._BLOCK_TAGS:
+            self._pieces.append("\n")
 
 
 @dataclass(frozen=True)

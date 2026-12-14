@@ -13,6 +13,11 @@ from jobler.interfaces.api.dependencies import (
     ProfileExtractorDependency,
     ProfileStoreDependency,
 )
+from jobler.interfaces.api.error_responses import (
+    LLM_UNAVAILABLE_DETAIL,
+    ErrorResponses,
+    http_error_for,
+)
 from jobler.workflows.profile import MAX_CV_CHARACTERS, CvTooLong, draft_profile_from_cv
 
 _BYTES_PER_MIB = 1024 * 1024
@@ -23,9 +28,7 @@ _UPLOAD_CHUNK_BYTES = _BYTES_PER_MIB
 _TOO_LARGE_DETAIL = f"The CV is larger than {MAX_CV_MIB} MiB."
 _NO_PROFILE_DETAIL = "No Profile has been saved yet."
 
-# What the Candidate is told for each failure, found by the error's family, so a narrower error
-# gets its family's answer. No detail repeats the CV's text.
-_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
+_ERROR_RESPONSES: ErrorResponses = {
     UnsupportedCvFormat: (
         status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
         "Only PDF and DOCX CVs are supported.",
@@ -47,7 +50,7 @@ _ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     ),
     LlmUnavailable: (
         status.HTTP_503_SERVICE_UNAVAILABLE,
-        "The model is unreachable. Check that Ollama is running and the model is pulled.",
+        LLM_UNAVAILABLE_DETAIL,
     ),
 }
 _HANDLED_ERRORS = tuple(_ERROR_RESPONSES)
@@ -74,17 +77,7 @@ async def draft_profile(
             upload, cv_converter, original_cv_store, profile_extractor, clock
         )
     except _HANDLED_ERRORS as error:
-        status_code, detail = _response_for(error)
-        raise HTTPException(status_code, detail) from error
-
-
-def _response_for(error: Exception) -> tuple[int, str]:
-    """The status and detail of the first family in _ERROR_RESPONSES the error belongs to."""
-    for error_family, response in _ERROR_RESPONSES.items():
-        if isinstance(error, error_family):
-            return response
-    message = f"no response is defined for {type(error).__name__}"
-    raise LookupError(message)
+        raise http_error_for(error, _ERROR_RESPONSES) from error
 
 
 async def _read_within_limit(cv: UploadFile) -> bytes:

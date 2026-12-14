@@ -7,6 +7,8 @@ from pydantic import BaseModel, StringConstraints
 
 from jobler.contexts.job_discovery.job import Attribution
 from jobler.contexts.job_discovery.job_store import StoredJob
+from jobler.contexts.matching.match import Match
+from jobler.workflows.ranking import RankedJob
 
 MAX_KEYWORDS_LENGTH = 200
 
@@ -62,10 +64,21 @@ class JobResponse(BaseModel):
         )
 
 
-class SearchResponse(BaseModel):
-    """The Jobs a Search found and the Sources it could not reach, shown as a notice."""
+class RankedJobResponse(BaseModel):
+    """One Shortlisted Job and its Match; the Match is null when the Judge's answer never fit."""
 
-    jobs: list[JobResponse]
+    job: JobResponse
+    match: Match | None
+
+    @classmethod
+    def from_ranked_job(cls, ranked_job: RankedJob) -> RankedJobResponse:
+        return cls(job=JobResponse.from_stored_job(ranked_job.stored_job), match=ranked_job.match)
+
+
+class SearchResponse(BaseModel):
+    """The ranked Shortlist and the Sources the Search could not reach, shown as a notice."""
+
+    ranked_jobs: list[RankedJobResponse]
     failed_sources: list[str]
 
 

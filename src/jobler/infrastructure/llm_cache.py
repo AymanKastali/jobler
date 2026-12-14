@@ -1,11 +1,13 @@
 """The LLM Cache: a stored answer for every question already asked, so none is paid for twice.
 
 An answer is keyed by the model, the Prompt Version and a hash of everything else the model was
-shown: the prompt's words, the data and the answer's schema. Editing any of them is a miss.
+shown: the prompt's words, the named data blocks and the answer's schema. Editing any of them is
+a miss.
 """
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -22,9 +24,13 @@ class LlmCacheKey:
     input_sha256: str
 
 
-def cache_key_for(model: str, prompt: Prompt, data: str, schema: type[BaseModel]) -> LlmCacheKey:
+def cache_key_for(
+    model: str, prompt: Prompt, data: Mapping[str, str], schema: type[BaseModel]
+) -> LlmCacheKey:
     """The key of the question: the model, the Prompt Version and a hash of what it was shown."""
-    model_input = [prompt.text, prompt.data_tag, data, schema.model_json_schema()]
+    # Each block keeps its tag beside its text, so text moved between blocks is a different key.
+    tagged_texts = [[data_tag, text] for data_tag, text in data.items()]
+    model_input = [prompt.text, tagged_texts, schema.model_json_schema()]
     serialised_input = json.dumps(model_input, sort_keys=True)
     input_sha256 = hashlib.sha256(serialised_input.encode()).hexdigest()
     return LlmCacheKey(
@@ -68,7 +74,9 @@ class CachingStructuredLlm:
         self._cache = cache
         self._model = model
 
-    async def generate[T: BaseModel](self, prompt: Prompt, data: str, schema: type[T]) -> T:
+    async def generate[T: BaseModel](
+        self, prompt: Prompt, data: Mapping[str, str], schema: type[T]
+    ) -> T:
         key = cache_key_for(self._model, prompt, data, schema)
         cached_answer = await self._cached_answer(key, schema)
         if cached_answer is not None:

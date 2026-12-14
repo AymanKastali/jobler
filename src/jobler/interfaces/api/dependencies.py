@@ -13,6 +13,7 @@ from jobler.contexts.candidate.profile_store import ProfileStore
 from jobler.contexts.job_discovery.job_store import JobStore
 from jobler.contexts.job_discovery.source_adapter import SourceAdapter
 from jobler.workflows.clock import Clock
+from jobler.workflows.ranking import RankingServices
 
 
 def get_source_adapters(request: Request) -> Sequence[SourceAdapter]:
@@ -45,6 +46,11 @@ def get_profile_store(request: Request) -> ProfileStore:
     return request.app.state.profile_store
 
 
+def get_ranking_services(request: Request) -> RankingServices:
+    """The embedder, reranker and Judge a Search ranks with, built once by the app's lifespan."""
+    return request.app.state.ranking_services
+
+
 def get_clock() -> Clock:
     """The real clock: the current time in UTC."""
     return _utc_now
@@ -61,3 +67,4 @@ CvConverterDependency = Annotated[CvConverter, Depends(get_cv_converter)]
 OriginalCvStoreDependency = Annotated[OriginalCvStore, Depends(get_original_cv_store)]
 ProfileExtractorDependency = Annotated[ProfileExtractor, Depends(get_profile_extractor)]
 ProfileStoreDependency = Annotated[ProfileStore, Depends(get_profile_store)]
+RankingServicesDependency = Annotated[RankingServices, Depends(get_ranking_services)]

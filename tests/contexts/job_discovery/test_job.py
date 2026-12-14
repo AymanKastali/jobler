@@ -52,3 +52,26 @@ def test_a_job_has_expired_only_when_every_listing_has(
 
     assert not Job(listings=(expired, open_ended)).has_expired_by(now)
     assert Job(listings=(expired, also_expired)).has_expired_by(now)
+
+
+def test_description_text_strips_tags_and_unescapes_entities(
+    make_listing: Callable[..., Listing],
+) -> None:
+    html = "<p>Build&nbsp;APIs &amp; tools</p><ul><li>Python</li></ul>"
+    job = Job((make_listing(description=html),))
+
+    assert job.description_text == "Build APIs & tools\nPython"
+
+
+def test_plain_description_text_passes_unchanged(make_listing: Callable[..., Listing]) -> None:
+    job = Job((make_listing(description="Build APIs."),))
+
+    assert job.description_text == "Build APIs."
+
+
+def test_job_text_leads_with_title_company_and_location(
+    make_listing: Callable[..., Listing],
+) -> None:
+    job = Job((make_listing(description="<b>Build</b> APIs."),))
+
+    assert job.text == "Backend Engineer\nCompany: Acme\nLocation: Remote\n\nBuild APIs."
