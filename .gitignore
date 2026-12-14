@@ -1,0 +1,21 @@
+# Candidate's personal data and secrets
+data/
+.env
+
+# Personal Claude Code overrides
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+.deepeval/
